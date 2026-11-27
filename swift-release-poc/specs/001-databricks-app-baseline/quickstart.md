@@ -43,6 +43,9 @@ research R5 fallback.
 
 ## 3. Start the app and run the job
 
+Routine deploy (after one-time bind + secret) is a single command — `scripts/deploy.sh`
+(build → validate → deploy → start if stopped → run app). Equivalent manual steps:
+
 ```bash
 databricks apps start swift-hello -p swift-poc     # only if compute is STOPPED
 databricks bundle run swift_release_app -t dev     # deploys source + starts app

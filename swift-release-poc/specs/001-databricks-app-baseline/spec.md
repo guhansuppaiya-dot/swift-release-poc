@@ -48,7 +48,7 @@ and groups, compare them with the user's workspace profile; repeat as user B.
 2. **Given** two different users (A and B) with different group memberships, **When** each opens
    the app, **Then** each sees only their own identity and groups, matching their workspace profile.
 3. **Given** the app is running, **When** an automated check calls the app's health check,
-   **Then** it reports healthy without requiring a user identity.
+   **Then** it reports healthy without relying on the user's identity headers.
 4. **Given** the app is running, **When** a signed-in user requests their identity from the app's
    "who am I" service, **Then** it returns the same name, email and groups the home page shows.
 
@@ -157,10 +157,12 @@ compute is stopped (or the app and job are gone) and no job runs are active.
 
 - **FR-001**: The POC MUST deliver one app consisting of a single-page web front end and an API back
   end, served together from one Databricks App at one URL.
-- **FR-002**: The app, the background job, and the app's and job's access to the secret MUST be
-  defined in one deployment definition stored in the repository.
-- **FR-003**: Deployment MUST be possible from a clean checkout using only command-line steps: one
-  validate (optional), one deploy, and one run/start step, with no manual workspace UI actions.
+- **FR-002**: The app, the background job, the secret scope, and the app's access to the secret
+  MUST be defined in one deployment definition stored in the repository. The job's access comes
+  from its run identity (see FR-015).
+- **FR-003**: After one-time setup (binding the existing app and setting the secret value),
+  deployment MUST be possible from a clean checkout with a single documented command-line deploy
+  step that builds, deploys and starts the app, with no manual workspace UI actions.
 - **FR-004**: The deployment definition MUST take over management of the existing app `swift-hello`
   and MUST NOT create an additional app.
 - **FR-005**: Redeploying an unchanged definition MUST succeed and leave the app working.
@@ -177,8 +179,9 @@ compute is stopped (or the app and job are gone) and no job runs are active.
   email and groups, derived from the identity forwarded by the platform, not from the app's own
   service identity.
 - **FR-010**: The "who am I" service MUST reject requests that carry no forwarded user identity.
-- **FR-011**: The app MUST provide a health check that reports app status without needing a user
-  identity and without exposing user or secret data.
+- **FR-011**: The app MUST provide a health check that reports app status without depending on
+  forwarded user headers (the platform still requires the caller to be signed in) and without
+  exposing user or secret data.
 
 **Secrets & job**
 
@@ -188,8 +191,11 @@ compute is stopped (or the app and job are gone) and no job runs are active.
   logging or returning the value (masked output is acceptable).
 - **FR-014**: The app MUST confirm at runtime whether the secret is readable and expose only a
   yes/no status to users.
-- **FR-015**: The app's identity and the job's identity MUST have read-only access to that one secret
-  scope and no other grants beyond what this POC needs (least privilege).
+- **FR-015**: The app's identity MUST have read-only access to that one secret scope and no other
+  grants beyond what this POC needs (least privilege). In the sandbox the job runs as the deploying
+  engineer (accepted POC limitation: assigning a service-principal run identity needs admin rights;
+  see plan Complexity Tracking). The job's run identity MUST be recorded in evidence, and
+  least-privilege job identity is carried forward to POC 4.
 
 **Verification, evidence & teardown**
 
@@ -226,13 +232,14 @@ compute is stopped (or the app and job are gone) and no job runs are active.
 
 ### Measurable Outcomes
 
-- **SC-001**: From a clean checkout, an engineer brings the app to "running" using at most 3
-  command-line steps (validate, deploy, run) and zero manual UI actions, in under 15 minutes
-  end-to-end (excluding first-time tool installation).
+- **SC-001**: From a clean checkout (one-time setup already done), an engineer brings the app to
+  "running" with 1 deploy command and zero manual UI actions, in under 15 minutes end-to-end
+  (excluding first-time tool installation).
 - **SC-002**: For 2 out of 2 distinct test users, the displayed name, email and group list match
   their workspace profile exactly (100% match, no missing or extra groups).
 - **SC-003**: A signed-in user sees their identity on the home page within 5 seconds of opening the
-  URL while the app is running.
+  URL while the app is running (measured manually for users A and B; the automated identity-service
+  response time is recorded as a supporting measure).
 - **SC-004**: The background job, triggered through the deployment tooling, completes successfully in
   3 out of 3 consecutive runs.
 - **SC-005**: Searching all job output and app logs from the test session for the secret value returns
@@ -249,8 +256,9 @@ compute is stopped (or the app and job are gone) and no job runs are active.
 - The sandbox workspace (Azure eastus, workspace 7405614359250134) has Databricks Apps enabled; the
   app `swift-hello` exists, has never been deployed, and is owned by the engineer running the POC.
 - Users reach the app through the platform's built-in sign-in; the platform forwards the user's
-  identity to the app. Reading the user's group memberships is possible with the app's current user
-  permissions (current-user read, access-control read); if not, the gap is recorded as a finding.
+  identity to the app. Reading the user's group memberships is expected to need only the
+  "current-user read" permission (least privilege); if groups are not returned, "access-control
+  read" is added and the gap is recorded as a finding.
 - The two test users are Guhan and Darshan (both workspace users; at least one in `elc-group`);
   both have "can use" permission on the app.
 - The engineer can create a secret scope in the sandbox; if workspace admin rights are needed,

@@ -63,6 +63,7 @@ keys and permissions that the verification script and quickstart depend on.
 | bind (once) | `databricks bundle deployment bind swift_release_app swift-hello -t dev --auto-approve` |
 | deploy | `databricks bundle deploy -t dev` |
 | run app | `databricks bundle run swift_release_app -t dev` |
+| routine deploy (1 step, SC-001) | `scripts/deploy.sh` = build → validate → deploy → start if STOPPED → run app |
 | run job | `databricks bundle run poc1_secret_check -t dev` |
 | stop | `databricks apps stop swift-hello -p swift-poc` |
 | destroy | `databricks bundle destroy -t dev --auto-approve` |

@@ -122,6 +122,9 @@ src/
 └── jobs/
     └── poc1_secret_check.py       # reads secret, prints SECRET_READ=OK|FAILED only
 scripts/
+├── build.sh                       # frontend build + requirements.txt export
+├── deploy.sh                      # single deploy step (FR-003, SC-001)
+├── teardown.sh                    # stop | destroy + teardown check
 ├── verify_poc1.py                 # V1–V8, T1–T2 → evidence/
 └── tests/test_verify_poc1.py      # leak-scan + report formatting unit tests
 pyproject.toml                     # root uv project for scripts/ (databricks-sdk, httpx, pytest)
