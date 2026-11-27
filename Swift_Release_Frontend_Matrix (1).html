@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Swift Release App — Frontend Tech Stack Matrix</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      line-height: 1.6;
+      padding: 40px 20px;
+      margin: 0;
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    
+    h1 {
+      font-size: 28px;
+      margin-bottom: 8px;
+      color: #1e293b;
+    }
+    
+    .subtitle {
+      color: #64748b;
+      margin-bottom: 30px;
+      font-size: 16px;
+    }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    }
+    
+    thead {
+      background-color: #f1f5f9;
+      border-bottom: 2px solid #e2e8f0;
+    }
+    
+    th {
+      text-align: left;
+      padding: 16px 20px;
+      font-weight: 600;
+      color: #334155;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    
+    td {
+      padding: 20px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: top;
+      font-size: 15px;
+    }
+    
+    tr:last-child td {
+      border-bottom: none;
+    }
+    
+    .category-col {
+      font-weight: 600;
+      color: #0f172a;
+      width: 15%;
+    }
+    
+    .recommended-col {
+      width: 25%;
+    }
+    
+    .alternative-col {
+      width: 25%;
+    }
+    
+    .reason-col {
+      width: 35%;
+    }
+    
+    .badge-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 8px;
+      border: 1px solid #bfdbfe;
+    }
+    
+    .badge-alt {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #f1f5f9;
+      color: #475569;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 8px;
+      border: 1px solid #cbd5e1;
+    }
+
+    .doc-link {
+      color: inherit;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .doc-link:hover {
+      text-decoration: underline;
+    }
+
+    .doc-link svg {
+      width: 12px;
+      height: 12px;
+      margin-left: 4px;
+      opacity: 0.7;
+    }
+    
+    ul {
+      margin: 10px 0 0;
+      padding-left: 20px;
+      color: #475569;
+    }
+    
+    li {
+      margin-bottom: 6px;
+    }
+    
+    .alt-item {
+      margin-bottom: 16px;
+    }
+    
+    .alt-item:last-child {
+      margin-bottom: 0;
+    }
+    
+    .code-block {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 20px;
+      border-radius: 8px;
+      margin-top: 40px;
+      font-family: monospace;
+      font-size: 14px;
+      overflow-x: auto;
+    }
+    
+    .code-title {
+      font-weight: bold;
+      color: #94a3b8;
+      margin-bottom: 10px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Swift Release App: Frontend Tech Stack Matrix</h1>
+    <p class="subtitle">A straightforward breakdown of what we are using, what we rejected, and exactly why it makes sense for Databricks Apps and GxP compliance.</p>
+    
+    <table>
+      <thead>
+        <tr>
+          <th class="category-col">Category</th>
+          <th class="recommended-col">Suitable Choice</th>
+          <th class="alternative-col">Alternatives Considered</th>
+          <th class="reason-col">Why Preferred for Swift Release?</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Core -->
+        <tr>
+          <td class="category-col">Core Framework</td>
+          <td class="recommended-col">
+            <span class="badge-primary">
+              <a href="https://react.dev/" target="_blank" class="doc-link">React 19 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+              +
+              <a href="https://vite.dev/" target="_blank" class="doc-link">Vite <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+            </span>
+          </td>
+          <td class="alternative-col">
+            <div class="alt-item">
+              <span class="badge-alt">
+                <a href="https://nextjs.org/" target="_blank" class="doc-link">Next.js <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+              </span>
+            </div>
+          </td>
+          <td class="reason-col">
+            Databricks Apps is serving the frontend. We don't need or want a Node.js server running (which Next.js requires). Vite gives us a fast, static Single Page App (SPA) that Databricks can host perfectly.
+          </td>
+        </tr>
+
+        <!-- UI & Styling -->
+        <tr>
+          <td class="category-col">UI & Styling</td>
+          <td class="recommended-col">
+            <span class="badge-primary">
+              <a href="https://tailwindcss.com/" target="_blank" class="doc-link">Tailwind CSS <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+              +
+              <a href="https://ui.shadcn.com/" target="_blank" class="doc-link">shadcn/ui <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+            </span>
+          </td>
+          <td class="alternative-col">
+            <div class="alt-item">
+              <span class="badge-alt">
+                <a href="https://mui.com/" target="_blank" class="doc-link">Material UI (MUI) <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+              </span><br>
+              Heavy CSS-in-JS bundle. Hard to override for dense tables.
+            </div>
+            <div class="alt-item">
+              <span class="badge-alt">Plain SCSS</span><br>
+              Provides styling but zero accessible components (modals, dropdowns).
+            </div>
+          </td>
+          <td class="reason-col">
+            Tailwind has zero runtime styling lag, meaning our heavy AG Grid tables run faster. shadcn/ui lets us own the source code for things like the 21 CFR Part 11 e-signature modal, giving us total control to lock it down without fighting a third-party library.
+          </td>
+        </tr>
+
+        <!-- State Management -->
+        <tr>
+          <td class="category-col">State Management</td>
+          <td class="recommended-col">
+            <span class="badge-primary">
+              <a href="https://tanstack.com/query/latest" target="_blank" class="doc-link">TanStack Query <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+              +
+              <a href="https://zustand-demo.pmnd.rs/" target="_blank" class="doc-link">Zustand <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+            </span>
+          </td>
+          <td class="alternative-col">
+            <div class="alt-item">
+              <span class="badge-alt">
+                <a href="https://redux-toolkit.js.org/" target="_blank" class="doc-link">Redux Toolkit <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+              </span><br>
+              Requires huge amounts of code for simple API calls.
+            </div>
+            <div class="alt-item">
+              <span class="badge-alt">
+                <a href="https://react.dev/reference/react/useContext" target="_blank" class="doc-link">React Context <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+              </span><br>
+              Re-renders the whole screen when a grid checkbox changes.
+            </div>
+          </td>
+          <td class="reason-col">
+            90% of our data lives in the database. When SAP is async polling, TanStack Query handles the 4-second background refreshes and stops automatically when SAP confirms. Zustand (~1 KB) just holds the remaining 10% (like which rows are selected for bulk approval) without slowing down the app.
+          </td>
+        </tr>
+
+        <!-- Data Grid -->
+        <tr>
+          <td class="category-col">Data Tables</td>
+          <td class="recommended-col">
+            <span class="badge-primary">
+              <a href="https://www.ag-grid.com/react-data-grid/" target="_blank" class="doc-link">AG Grid React <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+            </span>
+          </td>
+          <td class="alternative-col">
+            <div class="alt-item">
+              <span class="badge-alt">
+                <a href="https://tanstack.com/table/latest" target="_blank" class="doc-link">TanStack Table <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+              </span><br>
+              Too basic. We would have to code column pinning and checkboxes from scratch.
+            </div>
+          </td>
+          <td class="reason-col">
+            Already decided in the architecture. Handles server-side pagination so we don't crash the Databricks App container by trying to load 10,000 release cases into the browser memory at once.
+          </td>
+        </tr>
+
+        <!-- Charts -->
+        <tr>
+          <td class="category-col">Charts & Lineage Graph</td>
+          <td class="recommended-col">
+            <span class="badge-primary">
+              <a href="https://echarts.apache.org/" target="_blank" class="doc-link">Apache ECharts <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+            </span>
+          </td>
+          <td class="alternative-col">
+            <div class="alt-item">
+              <span class="badge-alt">
+                <a href="https://recharts.org/" target="_blank" class="doc-link">Recharts <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+              </span><br>
+              Good for simple metric tiles, but lacks native node-and-edge (directed graph) capabilities for the lineage UI.
+            </div>
+            <div class="alt-item">
+              <span class="badge-alt">
+                <a href="https://reactflow.dev/" target="_blank" class="doc-link">React Flow <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+              </span><br>
+              Excellent for the lineage graph, but would require bringing in a second separate library (like Recharts) just to draw the bar and line charts.
+            </div>
+          </td>
+          <td class="reason-col">
+            ECharts covers all our visual needs in a single library. It includes a massive catalog of standard charts (Bars, Lines, KPIs) for our model feedback screen, but also includes native <b>Graph / Sankey</b> visualizations. This allows us to build the node-based Batch → Material → Location lineage graph without installing and learning a completely separate library just for node drawing.
+          </td>
+        </tr>
+        
+        <!-- Forms -->
+        <tr>
+          <td class="category-col">Forms & Validation</td>
+          <td class="recommended-col">
+            <span class="badge-primary">
+              <a href="https://react-hook-form.com/" target="_blank" class="doc-link">React Hook Form <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+              +
+              <a href="https://zod.dev/" target="_blank" class="doc-link">Zod <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+            </span>
+          </td>
+          <td class="alternative-col">
+            <div class="alt-item">
+              <span class="badge-alt">
+                <a href="https://formik.org/" target="_blank" class="doc-link">Formik <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+                +
+                <a href="https://github.com/jquense/yup" target="_blank" class="doc-link">Yup <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+              </span><br>
+              Lags out on heavy configuration screens; weak TypeScript inference.
+            </div>
+          </td>
+          <td class="reason-col">
+            React Hook Form doesn't re-render the whole screen every time a user types a letter in a justification box. Zod validates the data strictly, so the user can't accidentally submit an invalid configuration to the database.
+          </td>
+        </tr>
+
+        <!-- PDF Viewer -->
+        <tr>
+          <td class="category-col">CoA PDF Viewer</td>
+          <td class="recommended-col">
+            <span class="badge-primary">
+              <a href="https://github.com/wojtekmaj/react-pdf" target="_blank" class="doc-link">react-pdf <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+            </span>
+          </td>
+          <td class="alternative-col">
+            <div class="alt-item">
+              <span class="badge-alt">Native &lt;iframe&gt; PDF</span><br>
+              Cannot draw highlight boxes over specific text.
+            </div>
+          </td>
+          <td class="reason-col">
+            Lets us render the PDF directly onto the screen and draw colored highlight boxes over the exact AI coordinates, so the QC user knows exactly where the data came from.
+          </td>
+        </tr>
+
+      </tbody>
+    </table>
+
+    <div class="code-block">
+      <span class="code-title">Terminal: Total NPM Packages Needed</span>
+      npm install react react-dom @tanstack/react-router @tanstack/react-query zustand axios   ag-grid-react ag-grid-community echarts echarts-for-react   react-pdf pdfjs-dist react-hook-form zod @hookform/resolvers   lucide-react clsx tailwind-merge date-fns date-fns-tz
+  
+npm install -D typescript vite @vitejs/plugin-react tailwindcss @tailwindcss/vite   @hey-api/openapi-ts vitest @testing-library/react msw @playwright/test
+    </div>
+  </div>
+</body>
+</html>
