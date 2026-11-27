@@ -1,0 +1,96 @@
+openapi: 3.1.0
+info:
+  title: Swift Release POC 1 API
+  version: 0.1.0
+  description: >
+    API served by the Databricks App `swift-hello`. All requests pass through the Databricks Apps
+    proxy, which authenticates the user and forwards identity headers. The app trusts only these
+    platform-set headers.
+servers:
+  - url: https://swift-hello-7405614359250134.14.azure.databricksapps.com
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Liveness and runtime info (no user or secret data)
+      responses:
+        "200":
+          description: App is healthy
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HealthStatus" }
+  /api/me:
+    get:
+      operationId: getMe
+      summary: Identity of the signed-in user (forwarded by the platform)
+      parameters:
+        - { in: header, name: X-Forwarded-Email, required: true, schema: { type: string } }
+        - { in: header, name: X-Forwarded-Preferred-Username, required: false, schema: { type: string } }
+        - { in: header, name: X-Forwarded-User, required: false, schema: { type: string } }
+        - { in: header, name: X-Forwarded-Access-Token, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: Identity resolved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserIdentity" }
+        "401":
+          description: No forwarded user identity
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/secret-status:
+    get:
+      operationId: getSecretStatus
+      summary: Whether the app can read its configured secret (never the value)
+      responses:
+        "200":
+          description: Secret availability
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecretStatus" }
+  /{spaPath}:
+    get:
+      operationId: getSpa
+      summary: Single-page app (index.html fallback for any non-/api path)
+      parameters:
+        - { in: path, name: spaPath, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: HTML or static asset
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status, python_version, time_utc]
+      properties:
+        status: { type: string, const: ok }
+        app_name: { type: [string, "null"] }
+        python_version: { type: string, examples: ["3.11.9"] }
+        time_utc: { type: string, format: date-time }
+    UserIdentity:
+      type: object
+      required: [display_name, email, groups, groups_status, identity_source]
+      properties:
+        display_name: { type: string }
+        email: { type: string, format: email }
+        user_id: { type: [string, "null"] }
+        groups:
+          type: array
+          items: { type: string }
+          examples: [["elc-group", "users"]]
+        groups_status: { type: string, enum: [ok, unavailable] }
+        identity_source: { type: string, const: forwarded-user }
+    SecretStatus:
+      type: object
+      required: [available, scope, key]
+      additionalProperties: false
+      properties:
+        available: { type: boolean }
+        scope: { type: string, const: swift-poc }
+        key: { type: string, const: demo-key }
+    Error:
+      type: object
+      required: [detail]
+      properties:
+        detail: { type: string, examples: ["No forwarded user identity"] }
