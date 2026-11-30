@@ -1,0 +1,157 @@
+openapi: 3.1.0
+info:
+  title: Swift Release POC 12 – cases API (mock)
+  version: 0.2.0
+  description: >
+    Additions to the POC 1 API (specs/001-databricks-app-baseline/contracts/openapi.yaml, unchanged
+    apart from operationIds getHealth, getMe, getSecretStatus). All data is synthetic and served by
+    MockCaseSource; nothing is persisted. FastAPI generates the real document; this file is the
+    contract it must match. Schemas: data-model.md.
+paths:
+  /api/cases:
+    get:
+      operationId: listCases
+      summary: One page of release cases (server-side paging, sort, filter)
+      parameters:
+        - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
+        - {name: page_size, in: query, schema: {type: integer, enum: [25, 50, 100], default: 50}}
+        - {name: sort, in: query, schema: {$ref: '#/components/schemas/SortField'}}
+        - {name: order, in: query, schema: {type: string, enum: [asc, desc], default: desc}}
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/CaseStatus'}}
+        - {name: bucket, in: query, schema: {$ref: '#/components/schemas/Bucket'}}
+        - {name: plant, in: query, schema: {type: string, maxLength: 20}}
+        - {name: vendor, in: query, schema: {type: string, maxLength: 80}}
+        - {name: q, in: query, schema: {type: string, minLength: 1, maxLength: 50}}
+      responses:
+        '200': {description: Page (page clamped to last page), content: {application/json: {schema: {$ref: '#/components/schemas/CasePage'}}}}
+        '422': {description: Invalid parameter}
+  /api/cases/summary:
+    get:
+      operationId: getCaseSummary
+      summary: Case counts by status (all 7 statuses, sum = total)
+      responses:
+        '200': {description: Summary, content: {application/json: {schema: {$ref: '#/components/schemas/CaseSummary'}}}}
+  /api/cases/facets:
+    get:
+      operationId: getCaseFacets
+      summary: Distinct filter values
+      responses:
+        '200': {description: Facets, content: {application/json: {schema: {$ref: '#/components/schemas/CaseFacets'}}}}
+  /api/cases/{case_id}:
+    get:
+      operationId: getCase
+      parameters:
+        - {name: case_id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: Case with results, content: {application/json: {schema: {$ref: '#/components/schemas/CaseDetail'}}}}
+        '404': {description: Unknown case, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '422': {description: Malformed id}
+  /api/cases/{case_id}/decision:
+    post:
+      operationId: submitDecision
+      summary: Mock decision - validates and acknowledges; nothing stored, state unchanged
+      parameters:
+        - {name: case_id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/DecisionRequest'}}}
+      responses:
+        '202': {description: Acknowledged (preview), content: {application/json: {schema: {$ref: '#/components/schemas/DecisionAck'}}}}
+        '404': {description: Unknown case, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '409': {description: Version conflict, content: {application/json: {schema: {$ref: '#/components/schemas/VersionConflict'}}}}
+        '422': {description: Validation failed (missing decision, reason rules)}
+components:
+  schemas:
+    CaseStatus: {type: string, enum: [awaiting_decision, sqa_review, awaiting_signature, posting, posted, posting_failed, rejected]}
+    Bucket: {type: string, enum: [release, exception, sqa_review]}
+    Decision: {type: string, enum: [approve, reject, sqa_review]}
+    SortField: {type: string, enum: [inspection_lot, material, vendor, plant, po_number, sap_batch, bucket, status, created_at], default: created_at}
+    ReleaseCase:
+      type: object
+      required: [case_id, inspection_lot, material, vendor, plant, bucket, status, version, created_at, updated_at]
+      properties:
+        case_id: {type: string, format: uuid}
+        inspection_lot: {type: string}
+        material: {type: string}
+        vendor: {type: string}
+        plant: {type: string}
+        po_number: {type: [string, 'null']}
+        sap_batch: {type: [string, 'null']}
+        bucket: {$ref: '#/components/schemas/Bucket'}
+        status: {$ref: '#/components/schemas/CaseStatus'}
+        version: {type: integer, minimum: 1}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    InspectionResult:
+      type: object
+      required: [characteristic, value, unit, passed]
+      properties:
+        characteristic: {type: string}
+        lower_limit: {type: [number, 'null']}
+        upper_limit: {type: [number, 'null']}
+        value: {type: number}
+        unit: {type: string}
+        passed: {type: boolean}
+    CaseDetail:
+      allOf:
+        - {$ref: '#/components/schemas/ReleaseCase'}
+        - type: object
+          required: [results]
+          properties:
+            results: {type: array, items: {$ref: '#/components/schemas/InspectionResult'}}
+    CasePage:
+      type: object
+      required: [items, total, page, page_size]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/ReleaseCase'}}
+        total: {type: integer}
+        page: {type: integer}
+        page_size: {type: integer}
+    CaseSummary:
+      type: object
+      required: [total, by_status]
+      properties:
+        total: {type: integer}
+        by_status:
+          type: array
+          items:
+            type: object
+            required: [status, count]
+            properties:
+              status: {$ref: '#/components/schemas/CaseStatus'}
+              count: {type: integer}
+    CaseFacets:
+      type: object
+      required: [plants, vendors, statuses, buckets]
+      properties:
+        plants: {type: array, items: {type: string}}
+        vendors: {type: array, items: {type: string}}
+        statuses: {type: array, items: {$ref: '#/components/schemas/CaseStatus'}}
+        buckets: {type: array, items: {$ref: '#/components/schemas/Bucket'}}
+    DecisionRequest:
+      type: object
+      required: [decision, version]
+      properties:
+        decision: {$ref: '#/components/schemas/Decision'}
+        reason: {type: [string, 'null'], maxLength: 1000, description: 'Required (10-1000 chars, trimmed) for reject and sqa_review'}
+        version: {type: integer, minimum: 1}
+    DecisionAck:
+      type: object
+      required: [case_id, inspection_lot, decision, received_at_utc, preview]
+      properties:
+        case_id: {type: string, format: uuid}
+        inspection_lot: {type: string}
+        decision: {$ref: '#/components/schemas/Decision'}
+        received_at_utc: {type: string, format: date-time}
+        preview: {type: boolean, const: true}
+    VersionConflict:
+      type: object
+      required: [detail, current_version]
+      properties:
+        detail: {type: string}
+        current_version: {type: integer}
+    ErrorResponse:
+      type: object
+      required: [detail]
+      properties:
+        detail: {type: string}
