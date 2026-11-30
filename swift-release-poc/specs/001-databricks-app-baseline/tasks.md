@@ -150,7 +150,7 @@ Web app per plan.md: `src/backend/` (app source, uploaded to Databricks Apps), `
 ### Implementation for User Story 4
 
 - [X] T045 [US4] Add `scripts/teardown.sh` with `stop` (`databricks apps stop swift-hello -p swift-poc`) and `destroy` (`databricks bundle destroy -t dev --auto-approve`, with an interactive confirmation warning that it deletes `swift-hello` and its URL — research R12) subcommands, each followed by `uv run scripts/verify_poc1.py --teardown-check`
-- [ ] T046 [US4] Run `scripts/teardown.sh stop` at the end of each test session and keep the produced `specs/001-databricks-app-baseline/evidence/verify-*-teardown` evidence (SC-007)
+- [X] T046 [US4] Run `scripts/teardown.sh stop` at the end of each test session and keep the produced `specs/001-databricks-app-baseline/evidence/verify-*-teardown` evidence (SC-007)
 
 **Checkpoint**: No POC 1 compute running; teardown evidence recorded
 
@@ -158,14 +158,14 @@ Web app per plan.md: `src/backend/` (app source, uploaded to Databricks Apps), `
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T047 Run full verification `uv run scripts/verify_poc1.py --profile swift-poc` with the app running; all V1–V8 PASS; evidence in `specs/001-databricks-app-baseline/evidence/`
+- [X] T047 Run full verification `uv run scripts/verify_poc1.py --profile swift-poc` with the app running; all V1–V8 PASS; evidence in `specs/001-databricks-app-baseline/evidence/`
 - [ ] T048 Two-user manual check (quickstart §5): user A and user B screenshots saved as `specs/001-databricks-app-baseline/evidence/user-a.png` and `user-b.png` with emails partially masked; groups compared with workspace profiles (SC-002, FR-017); note seconds from opening the URL to identity shown for each user (SC-003) and confirm no app-specific login prompt appeared (FR-007)
 - [ ] T049 Second team member repeats quickstart §1–§4 from a fresh clone using `RUNBOOK.md` (SC-008); record result in `specs/001-databricks-app-baseline/evidence/repeat-deploy.txt`
-- [ ] T050 [P] Confirm backend coverage ≥80% (`uv run pytest` in `src/backend`) and run ruff + `npm test -- --run`; save coverage summary to `specs/001-databricks-app-baseline/evidence/coverage.txt`
-- [ ] T051 [P] Reuse the V8 leak scanner against tracked files (`git ls-files`) for the secret value, and grep for tokens (`dapi`, `eyJ`) to confirm nothing sensitive is committed (FR-012)
-- [ ] T052 Write `specs/001-databricks-app-baseline/evidence/OUTCOME.md`: PASS/FAIL/PARTIAL, findings (actual Python runtime vs AD-03, user scope needed for groups, scope-creation rights, bearer-token access), fallback if FAIL (hybrid Azure hosting per tracker), traceability to AD-01/03/04/10/13/27, NFR-007/009/015/028, OD-11 (FR-019)
+- [X] T050 [P] Confirm backend coverage ≥80% (`uv run pytest` in `src/backend`) and run ruff + `npm test -- --run`; save coverage summary to `specs/001-databricks-app-baseline/evidence/coverage.txt`
+- [X] T051 [P] Reuse the V8 leak scanner against tracked files (`git ls-files`) for the secret value, and grep for tokens (`dapi`, `eyJ`) to confirm nothing sensitive is committed (FR-012)
+- [X] T052 Write `specs/001-databricks-app-baseline/evidence/OUTCOME.md`: PASS/FAIL/PARTIAL, findings (actual Python runtime vs AD-03, user scope needed for groups, scope-creation rights, bearer-token access), fallback if FAIL (hybrid Azure hosting per tracker), traceability to AD-01/03/04/10/13/27, NFR-007/009/015/028, OD-11 (FR-019)
 - [ ] T053 Update `docs/source/App POC tracker.xlsx` POC #1 "Status - Guhan" (and Darshan if done) and "Result / evidence" with the outcome and link to the evidence folder
-- [ ] T054 Final teardown: `scripts/teardown.sh stop` (or `destroy` if POC 1 is closed and later POCs will create their own app) and confirm `--teardown-check` PASS
+- [X] T054 Final teardown: `scripts/teardown.sh stop` (or `destroy` if POC 1 is closed and later POCs will create their own app) and confirm `--teardown-check` PASS
 
 ---
 

@@ -1,0 +1,32 @@
+# POC 1 test + coverage summary (T050) - 2026-11-30T10:55:47Z
+
+## Backend (src/backend): pytest --cov=app --cov-fail-under=80
+    from starlette.testclient import TestClient as TestClient  # noqa
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.3-final-0 ________________
+Name                    Stmts   Miss  Cover   Missing
+-----------------------------------------------------
+app/__init__.py             0      0   100%
+app/identity.py            38      0   100%
+app/main.py                44      0   100%
+app/models.py              22      0   100%
+app/secrets_status.py       6      0   100%
+-----------------------------------------------------
+TOTAL                     110      0   100%
+Required test coverage of 80% reached. Total coverage: 100.00%
+26 passed, 1 warning in 9.21s
+
+## Backend ruff
+All checks passed!
+
+## Tools + job (scripts/tests, src/jobs/tests): pytest
+43 passed in 0.29s
+
+## Tools ruff
+All checks passed!
+
+## Frontend (src/frontend): vitest + tsc
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+tsc: OK

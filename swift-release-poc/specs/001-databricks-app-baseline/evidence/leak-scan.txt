@@ -1,0 +1,12 @@
+# POC 1 repository leak scan (T051, FR-012) - 2026-11-30T10:56:54Z
+
+Files scanned: 111 (git tracked + untracked-not-ignored = what a commit would include; 3 binary files scanned as bytes)
+Secret value (swift-poc-guhan/demo-key, fetched in memory only): 0 matches
+
+Databricks PAT (dapi + 32 hex): 0 files
+JWT / OAuth token (eyJ...): 0 files
+client secret assignment: 0 files
+
+Unmasked workspace email addresses in committable files: 0 files
+
+Result: PASS
