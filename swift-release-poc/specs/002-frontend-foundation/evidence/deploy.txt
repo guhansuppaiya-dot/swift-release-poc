@@ -1,0 +1,14 @@
+# POC 12 deploy - 2026-11-30T13:33:53Z
+
+command: scripts/deploy.sh (build incl. gen:api -> bundle validate -> deploy -> start -> run)
+deploy_duration_s: 504 (includes npm ci, build, compute start from STOPPED)
+bundle: Files 120 uploaded, 5 deleted; Resources 0 created, 0 changed, 0 deleted, 5 unchanged
+app_status: RUNNING | compute: ACTIVE | python 3.11.18
+
+static bundle size: 2.1M
+largest chunks (raw / gzip):
+assets/label-CxhFensK.js           31.93 kB │ gzip:   9.65 kB
+assets/cases._caseId-C39PXr5y.js   63.76 kB │ gzip:  22.30 kB
+assets/routes-Bv6cf-5B.js         526.51 kB │ gzip: 181.43 kB
+assets/index-DscSHD8B.js          664.64 kB │ gzip: 215.39 kB
+assets/worklist-B11QeJVn.js       812.26 kB │ gzip: 231.13 kB

@@ -1,0 +1,21 @@
+{
+  "run_at_utc": "2026-11-30T13:54:41+00:00",
+  "mode": "teardown-check",
+  "checks": [
+    {
+      "id": "T1",
+      "description": "App compute STOPPED or app absent",
+      "result": "PASS",
+      "detail": "compute=STOPPED"
+    },
+    {
+      "id": "T2",
+      "description": "No active job runs",
+      "result": "PASS",
+      "detail": "active_runs=0"
+    }
+  ],
+  "timings": {},
+  "secret_leak_matches": null,
+  "outcome": "PASS"
+}
