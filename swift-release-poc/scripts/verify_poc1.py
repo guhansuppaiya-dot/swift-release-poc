@@ -91,7 +91,9 @@ def count_secret_matches(secret: str, texts: list[str]) -> int:
     return sum(t.count(secret) for t in texts)
 
 
-def write_evidence(record: EvidenceRecord, evidence_dir: Path) -> tuple[Path, Path]:
+def write_evidence(
+    record: EvidenceRecord, evidence_dir: Path, title: str = "POC 1 verification"
+) -> tuple[Path, Path]:
     evidence_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.fromisoformat(record.run_at_utc).strftime("%Y%m%dT%H%M%SZ")
     suffix = "-teardown" if record.mode == "teardown-check" else ""
@@ -99,7 +101,7 @@ def write_evidence(record: EvidenceRecord, evidence_dir: Path) -> tuple[Path, Pa
     json_path, md_path = base.with_suffix(".json"), base.with_suffix(".md")
     json_path.write_text(json.dumps(asdict(record), indent=2) + "\n")
     lines = [
-        f"# POC 1 verification ({record.mode}) - {record.run_at_utc}",
+        f"# {title} ({record.mode}) - {record.run_at_utc}",
         "",
         f"**Outcome**: {record.outcome}",
         "",
