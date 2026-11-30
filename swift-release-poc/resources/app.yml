@@ -1,0 +1,16 @@
+# Existing app `swift-hello`, bound into the bundle (research R1):
+#   databricks bundle deployment bind swift_release_app swift-hello -t dev --auto-approve
+resources:
+  apps:
+    swift_release_app:
+      name: swift-hello
+      description: Swift Release POC 1 - deployment baseline
+      source_code_path: ../src/backend
+      # user_api_scopes omitted on purpose: iam.current-user:read and iam.access-control:read are
+      # platform defaults on every app and the API rejects them as explicit scopes
+      # ("not a valid scope", 400). See evidence/findings.md F-01.
+      # Second test user access (FR / SC-002). Group grant avoids committing personal emails.
+      # If the second test user is not in elc-group, add a `user_name` entry instead.
+      permissions:
+        - group_name: elc-group
+          level: CAN_USE

@@ -24,7 +24,7 @@ keys and permissions that the verification script and quickstart depend on.
 | `name` | `swift-hello` (bound, R1) |
 | `description` | `Swift Release POC 1 – deployment baseline` |
 | `source_code_path` | `../src/backend` |
-| `user_api_scopes` | `[iam.current-user:read]` (R4; add `iam.access-control:read` only if verification requires) |
+| `user_api_scopes` | *not set* — platform defaults `iam.current-user:read` + `iam.access-control:read` apply and cannot be declared (evidence/findings.md F-01) |
 | `resources[0]` | `name: demo-secret`, `secret: {scope: swift-poc, key: demo-key, permission: READ}` |
 | `permissions` | `CAN_USE` for the second test user (Darshan) or group `elc-group` |
 

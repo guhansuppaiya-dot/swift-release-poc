@@ -1,0 +1,59 @@
+{
+  "run_at_utc": "2026-11-27T13:23:56+00:00",
+  "mode": "verify",
+  "checks": [
+    {
+      "id": "V1",
+      "description": "App deployed and RUNNING",
+      "result": "PASS",
+      "detail": "deployment=SUCCEEDED app=RUNNING"
+    },
+    {
+      "id": "V2",
+      "description": "Exactly one app named swift-hello*",
+      "result": "PASS",
+      "detail": "apps=['swift-hello']"
+    },
+    {
+      "id": "V3",
+      "description": "GET /api/health ok",
+      "result": "PASS",
+      "detail": "python_version=3.11.18"
+    },
+    {
+      "id": "V4",
+      "description": "GET /api/me matches profile user + groups",
+      "result": "PASS",
+      "detail": "user=g***@tigeranalytics.com; 2 groups match: elc-group, users"
+    },
+    {
+      "id": "V5",
+      "description": "/api/me latency < 5000 ms",
+      "result": "PASS",
+      "detail": "1231.8 ms"
+    },
+    {
+      "id": "V6",
+      "description": "GET /api/secret-status available",
+      "result": "SKIP",
+      "detail": "User Story 3 not implemented yet"
+    },
+    {
+      "id": "V7",
+      "description": "Last 3 job runs SUCCESS",
+      "result": "SKIP",
+      "detail": "User Story 3 not implemented yet"
+    },
+    {
+      "id": "V8",
+      "description": "Secret value leak scan = 0",
+      "result": "SKIP",
+      "detail": "User Story 3 not implemented yet"
+    }
+  ],
+  "timings": {
+    "me_ms": 1231.8
+  },
+  "secret_leak_matches": null,
+  "outcome": "PARTIAL"
+}

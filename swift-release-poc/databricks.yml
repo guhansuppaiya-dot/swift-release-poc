@@ -1,0 +1,21 @@
+# Swift Release POC bundle (contracts/bundle-resources.md)
+bundle:
+  name: swift-release-poc
+
+include:
+  - resources/*.yml
+
+sync:
+  # Frontend build output is git-ignored but must be uploaded with the app source (research R7)
+  include:
+    - src/backend/static/**
+
+targets:
+  dev:
+    default: true
+    # No `mode: development`: it would prefix resource names and break the bind to the
+    # existing app `swift-hello` (research R2).
+    workspace:
+      host: https://adb-7405614359250134.14.azuredatabricks.net
+      profile: swift-poc
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}

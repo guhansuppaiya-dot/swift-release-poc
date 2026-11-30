@@ -31,12 +31,12 @@ Web app per plan.md: `src/backend/` (app source, uploaded to Databricks Apps), `
 
 **Purpose**: Project initialization and tooling
 
-- [ ] T001 Create directory layout from plan.md (`resources/`, `src/backend/app/`, `src/backend/tests/`, `src/frontend/src/`, `src/jobs/`, `scripts/tests/`, `specs/001-databricks-app-baseline/evidence/` with `.gitkeep`) and `.gitignore` at repo root ignoring `node_modules/`, `src/frontend/dist/`, `src/backend/static/`, `.venv/`, `.databricks/`, `__pycache__/`, `.coverage`, `*.env`; confirm the GitHub repo is private before committing evidence
-- [ ] T002 [P] Initialize uv project in `src/backend/pyproject.toml` (`requires-python = ">=3.11"`, deps: fastapi, uvicorn, pydantic>=2, databricks-sdk; dev deps: pytest, pytest-cov, httpx, ruff) with pytest config `--cov=app --cov-fail-under=80` (research R8, R10)
-- [ ] T003 [P] Initialize root uv project in `pyproject.toml` for verification tooling (deps: databricks-sdk, httpx; dev: pytest, ruff) with `[tool.pytest.ini_options] testpaths = ["scripts/tests"]`
-- [ ] T004 [P] Scaffold Vite React 19 + TypeScript app in `src/frontend/` (`package.json`, `tsconfig.json`, `index.html`, `src/main.tsx`) with deps `@tanstack/react-query`, `tailwindcss` v4, `@tailwindcss/vite`; dev deps `vitest`, `@testing-library/react`, `@testing-library/jest-dom`, `jsdom`; scripts `dev`, `build`, `test` (research R11: no router, no shadcn)
-- [ ] T005 [P] Configure `src/frontend/vite.config.ts`: React + Tailwind plugins, `build.outDir: "../backend/static"`, `build.emptyOutDir: true`, dev server proxy `/api` → `http://localhost:8000`, Vitest `environment: "jsdom"` (research R7)
-- [ ] T006 [P] Configure ruff (lint + format) in `src/backend/pyproject.toml` and `pyproject.toml`
+- [X] T001 Create directory layout from plan.md (`resources/`, `src/backend/app/`, `src/backend/tests/`, `src/frontend/src/`, `src/jobs/`, `scripts/tests/`, `specs/001-databricks-app-baseline/evidence/` with `.gitkeep`) and `.gitignore` at repo root ignoring `node_modules/`, `src/frontend/dist/`, `src/backend/static/`, `.venv/`, `.databricks/`, `__pycache__/`, `.coverage`, `*.env`; confirm the GitHub repo is private before committing evidence
+- [X] T002 [P] Initialize uv project in `src/backend/pyproject.toml` (`requires-python = ">=3.11"`, deps: fastapi, uvicorn, pydantic>=2, databricks-sdk; dev deps: pytest, pytest-cov, httpx, ruff) with pytest config `--cov=app --cov-fail-under=80` (research R8, R10)
+- [X] T003 [P] Initialize root uv project in `pyproject.toml` for verification tooling (deps: databricks-sdk, httpx; dev: pytest, ruff) with `[tool.pytest.ini_options] testpaths = ["scripts/tests"]`
+- [X] T004 [P] Scaffold Vite React 19 + TypeScript app in `src/frontend/` (`package.json`, `tsconfig.json`, `index.html`, `src/main.tsx`) with deps `@tanstack/react-query`, `tailwindcss` v4, `@tailwindcss/vite`; dev deps `vitest`, `@testing-library/react`, `@testing-library/jest-dom`, `jsdom`; scripts `dev`, `build`, `test` (research R11: no router, no shadcn)
+- [X] T005 [P] Configure `src/frontend/vite.config.ts`: React + Tailwind plugins, `build.outDir: "../backend/static"`, `build.emptyOutDir: true`, dev server proxy `/api` → `http://localhost:8000`, Vitest `environment: "jsdom"` (research R7)
+- [X] T006 [P] Configure ruff (lint + format) in `src/backend/pyproject.toml` and `pyproject.toml`
 
 ---
 
@@ -46,16 +46,16 @@ Web app per plan.md: `src/backend/` (app source, uploaded to Databricks Apps), `
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T007 Create `databricks.yml` per `contracts/bundle-resources.md` (bundle name `swift-release-poc`, `include: resources/*.yml`, `sync.include: [src/backend/static/**]`, target `dev` default with host, profile `swift-poc`, explicit `root_path`, **no** `mode: development` — research R2)
-- [ ] T008 [P] Create `resources/app.yml` with resource key `swift_release_app`, `name: swift-hello`, description, `source_code_path: ../src/backend`, `user_api_scopes: [iam.current-user:read]` (research R4); secret resource and permissions are added in US3/US1
-- [ ] T009 [P] Create `src/backend/app.yaml` with `command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]` (research R8)
-- [ ] T010 Create Pydantic response models `HealthStatus`, `UserIdentity`, `SecretStatus`, `ErrorResponse` in `src/backend/app/models.py` matching `contracts/openapi.yaml` and data-model.md fields `HealthStatus.status`, `HealthStatus.app_name`, `HealthStatus.python_version`, `HealthStatus.time_utc`, `UserIdentity.display_name`, `UserIdentity.email`, `UserIdentity.user_id`, `UserIdentity.groups`, `UserIdentity.groups_status`, `UserIdentity.identity_source`, `SecretStatus.available`, `SecretStatus.scope`, `SecretStatus.key` (SecretStatus forbids extra fields)
-- [ ] T011 Write failing test `src/backend/tests/test_health.py`: `GET /api/health` returns 200 with data-model.md `HealthStatus.status` = `ok`, `HealthStatus.python_version` non-empty, `HealthStatus.time_utc` ISO-8601 UTC, and no user or secret fields (FR-011)
-- [ ] T012 Implement FastAPI app in `src/backend/app/main.py`: `/api` router with `/api/health` (data-model.md `HealthStatus.app_name` from env `DATABRICKS_APP_NAME`), static mount of `static/` with SPA fallback to `index.html` for non-`/api` paths, and 404 JSON for unknown `/api/*`; makes T011 pass
-- [ ] T013 [P] Write test `src/backend/tests/test_spa.py`: when `static/index.html` exists (temp dir fixture), `GET /` and `GET /any/path` return the HTML; `GET /api/unknown` returns 404 JSON
-- [ ] T014 Create verification framework `scripts/verify_poc1.py` per `contracts/verify-cli.md`: argparse options, SDK `WorkspaceClient(profile=...)`, check registry (id, description, function → PASS/FAIL/SKIP + detail), OAuth bearer token from the profile for app HTTP calls, evidence writer producing `evidence/verify-<YYYYMMDDTHHMMSSZ>.json` and `.md` with data-model.md fields `EvidenceRecord.run_at_utc`, `EvidenceRecord.mode`, `EvidenceRecord.checks`, `EvidenceRecord.timings`, `EvidenceRecord.secret_leak_matches`, `EvidenceRecord.outcome`; mask emails in all evidence output (keep first character and domain, e.g. `g***@tigeranalytics.com`) and never write tokens; exit codes 0/1/2
-- [ ] T015 [P] Write `scripts/tests/test_verify_poc1.py` for the framework: outcome aggregation (any FAIL → FAIL; else any SKIP → PARTIAL; else PASS), evidence file naming and JSON shape, exit codes
-- [ ] T016 Run `databricks bundle validate -t dev` and fix errors until it passes (no deploy yet)
+- [X] T007 Create `databricks.yml` per `contracts/bundle-resources.md` (bundle name `swift-release-poc`, `include: resources/*.yml`, `sync.include: [src/backend/static/**]`, target `dev` default with host, profile `swift-poc`, explicit `root_path`, **no** `mode: development` — research R2)
+- [X] T008 [P] Create `resources/app.yml` with resource key `swift_release_app`, `name: swift-hello`, description, `source_code_path: ../src/backend`, `user_api_scopes: [iam.current-user:read]` (research R4); secret resource and permissions are added in US3/US1
+- [X] T009 [P] Create `src/backend/app.yaml` with `command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]` (research R8)
+- [X] T010 Create Pydantic response models `HealthStatus`, `UserIdentity`, `SecretStatus`, `ErrorResponse` in `src/backend/app/models.py` matching `contracts/openapi.yaml` and data-model.md fields `HealthStatus.status`, `HealthStatus.app_name`, `HealthStatus.python_version`, `HealthStatus.time_utc`, `UserIdentity.display_name`, `UserIdentity.email`, `UserIdentity.user_id`, `UserIdentity.groups`, `UserIdentity.groups_status`, `UserIdentity.identity_source`, `SecretStatus.available`, `SecretStatus.scope`, `SecretStatus.key` (SecretStatus forbids extra fields)
+- [X] T011 Write failing test `src/backend/tests/test_health.py`: `GET /api/health` returns 200 with data-model.md `HealthStatus.status` = `ok`, `HealthStatus.python_version` non-empty, `HealthStatus.time_utc` ISO-8601 UTC, and no user or secret fields (FR-011)
+- [X] T012 Implement FastAPI app in `src/backend/app/main.py`: `/api` router with `/api/health` (data-model.md `HealthStatus.app_name` from env `DATABRICKS_APP_NAME`), static mount of `static/` with SPA fallback to `index.html` for non-`/api` paths, and 404 JSON for unknown `/api/*`; makes T011 pass
+- [X] T013 [P] Write test `src/backend/tests/test_spa.py`: when `static/index.html` exists (temp dir fixture), `GET /` and `GET /any/path` return the HTML; `GET /api/unknown` returns 404 JSON
+- [X] T014 Create verification framework `scripts/verify_poc1.py` per `contracts/verify-cli.md`: argparse options, SDK `WorkspaceClient(profile=...)`, check registry (id, description, function → PASS/FAIL/SKIP + detail), OAuth bearer token from the profile for app HTTP calls, evidence writer producing `evidence/verify-<YYYYMMDDTHHMMSSZ>.json` and `.md` with data-model.md fields `EvidenceRecord.run_at_utc`, `EvidenceRecord.mode`, `EvidenceRecord.checks`, `EvidenceRecord.timings`, `EvidenceRecord.secret_leak_matches`, `EvidenceRecord.outcome`; mask emails in all evidence output (keep first character and domain, e.g. `g***@tigeranalytics.com`) and never write tokens; exit codes 0/1/2
+- [X] T015 [P] Write `scripts/tests/test_verify_poc1.py` for the framework: outcome aggregation (any FAIL → FAIL; else any SKIP → PARTIAL; else PASS), evidence file naming and JSON shape, exit codes
+- [X] T016 Run `databricks bundle validate -t dev` and fix errors until it passes (no deploy yet)
 
 **Checkpoint**: Backend runs locally (`uv run uvicorn app.main:app` in `src/backend`), tests pass, bundle validates
 
@@ -69,18 +69,18 @@ Web app per plan.md: `src/backend/` (app source, uploaded to Databricks Apps), `
 
 ### Tests for User Story 1 ⚠️ (write first, must fail)
 
-- [ ] T017 [P] [US1] Write `src/backend/tests/test_me.py` covering: missing `X-Forwarded-Email` → 401 `ErrorResponse`; headers + user token → data-model.md `UserIdentity.groups` sorted and de-duplicated, `UserIdentity.groups_status` = `ok`, `UserIdentity.identity_source` = `forwarded-user`; display-name fallback order per data-model.md `UserIdentity.display_name`; no token → `groups_status` = `unavailable` with name/email present; SDK error → `unavailable`; 60 groups → all returned; `DATABRICKS_HOST` without scheme is normalised to `https://<host>`; SDK client is built only from the forwarded token (assert service-principal env vars `DATABRICKS_CLIENT_ID/SECRET` set in the test env are not used)
-- [ ] T018 [P] [US1] Write `src/frontend/src/App.test.tsx` for the identity card: loading state, success (name, email, groups list), `groups_status: unavailable` message ("groups could not be loaded"), 401/error state
+- [X] T017 [P] [US1] Write `src/backend/tests/test_me.py` covering: missing `X-Forwarded-Email` → 401 `ErrorResponse`; headers + user token → data-model.md `UserIdentity.groups` sorted and de-duplicated, `UserIdentity.groups_status` = `ok`, `UserIdentity.identity_source` = `forwarded-user`; display-name fallback order per data-model.md `UserIdentity.display_name`; no token → `groups_status` = `unavailable` with name/email present; SDK error → `unavailable`; 60 groups → all returned; `DATABRICKS_HOST` without scheme is normalised to `https://<host>`; SDK client is built only from the forwarded token (assert service-principal env vars `DATABRICKS_CLIENT_ID/SECRET` set in the test env are not used)
+- [X] T018 [P] [US1] Write `src/frontend/src/App.test.tsx` for the identity card: loading state, success (name, email, groups list), `groups_status: unavailable` message ("groups could not be loaded"), 401/error state
 
 ### Implementation for User Story 1
 
-- [ ] T019 [US1] Implement `src/backend/app/identity.py`: parse `X-Forwarded-Email`, `X-Forwarded-Preferred-Username`, `X-Forwarded-User`, `X-Forwarded-Access-Token`; look up groups with `WorkspaceClient(config=Config(host=<DATABRICKS_HOST, prefixed with "https://" if it has no scheme>, token=<user token>, auth_type="pat"))` → `current_user.me().groups[].display`; build data-model.md `UserIdentity` (`email`, `user_id`, `display_name`, `groups`, `groups_status`, `identity_source`); never fall back to SP identity; log only email domain + group count, never tokens (research R3)
-- [ ] T020 [US1] Add `GET /api/me` to `src/backend/app/main.py` using `identity.py`; returns 401 `{"detail": "No forwarded user identity"}` when email header missing (FR-010); makes T017 pass
-- [ ] T021 [P] [US1] Implement typed fetchers `getMe()` and `getHealth()` in `src/frontend/src/api.ts` matching `contracts/openapi.yaml`
-- [ ] T022 [US1] Implement `src/frontend/src/App.tsx` with TanStack Query: identity card (display name, email, wrapped scrollable groups list, "no additional groups" when only defaults), "groups could not be loaded" notice, error state; Tailwind styling; wire `QueryClientProvider` in `src/frontend/src/main.tsx`; makes T018 pass
-- [ ] T023 [US1] Add `permissions` to `resources/app.yml` granting `CAN_USE` to the second test user (Darshan) or group `elc-group` (contracts/bundle-resources.md)
-- [ ] T024 [US1] Add checks V4 (who-am-I: `/api/me` email equals profile user, `groups_status` ok, groups equal SDK `current_user.me()` groups) and V5 (`/api/me` < 5000 ms, recorded in data-model.md `EvidenceRecord.timings`) to `scripts/verify_poc1.py`, with unit tests for the group comparison in `scripts/tests/test_verify_poc1.py`; evidence detail shows masked email, group count and group names only
-- [ ] T025 [US1] Build frontend (`npm run build` in `src/frontend`) and smoke-test locally with `databricks apps run-local` (or uvicorn + curl with injected headers); confirm the page renders identity
+- [X] T019 [US1] Implement `src/backend/app/identity.py`: parse `X-Forwarded-Email`, `X-Forwarded-Preferred-Username`, `X-Forwarded-User`, `X-Forwarded-Access-Token`; look up groups with `WorkspaceClient(config=Config(host=<DATABRICKS_HOST, prefixed with "https://" if it has no scheme>, token=<user token>, auth_type="pat"))` → `current_user.me().groups[].display`; build data-model.md `UserIdentity` (`email`, `user_id`, `display_name`, `groups`, `groups_status`, `identity_source`); never fall back to SP identity; log only email domain + group count, never tokens (research R3)
+- [X] T020 [US1] Add `GET /api/me` to `src/backend/app/main.py` using `identity.py`; returns 401 `{"detail": "No forwarded user identity"}` when email header missing (FR-010); makes T017 pass
+- [X] T021 [P] [US1] Implement typed fetchers `getMe()` and `getHealth()` in `src/frontend/src/api.ts` matching `contracts/openapi.yaml`
+- [X] T022 [US1] Implement `src/frontend/src/App.tsx` with TanStack Query: identity card (display name, email, wrapped scrollable groups list, "no additional groups" when only defaults), "groups could not be loaded" notice, error state; Tailwind styling; wire `QueryClientProvider` in `src/frontend/src/main.tsx`; makes T018 pass
+- [X] T023 [US1] Add `permissions` to `resources/app.yml` granting `CAN_USE` to the second test user (Darshan) or group `elc-group` (contracts/bundle-resources.md)
+- [X] T024 [US1] Add checks V4 (who-am-I: `/api/me` email equals profile user, `groups_status` ok, groups equal SDK `current_user.me()` groups) and V5 (`/api/me` < 5000 ms, recorded in data-model.md `EvidenceRecord.timings`) to `scripts/verify_poc1.py`, with unit tests for the group comparison in `scripts/tests/test_verify_poc1.py`; evidence detail shows masked email, group count and group names only
+- [X] T025 [US1] Build frontend (`npm run build` in `src/frontend`) and smoke-test locally with `databricks apps run-local` (or uvicorn + curl with injected headers); confirm the page renders identity
 
 **Checkpoint**: US1 complete locally; on-platform proof happens with the US2 deploy (V4, V5, quickstart §5)
 
@@ -94,17 +94,17 @@ Web app per plan.md: `src/backend/` (app source, uploaded to Databricks Apps), `
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T026 [P] [US2] Add checks V1 (latest deployment `SUCCEEDED`, `app_status.state == RUNNING`), V2 (exactly one app named `swift-hello*`) and V3 (`/api/health` 200, records data-model.md `HealthStatus.python_version`) to `scripts/verify_poc1.py`, with unit tests using mocked SDK responses in `scripts/tests/test_verify_poc1.py`
+- [X] T026 [P] [US2] Add checks V1 (latest deployment `SUCCEEDED`, `app_status.state == RUNNING`), V2 (exactly one app named `swift-hello*`) and V3 (`/api/health` 200, records data-model.md `HealthStatus.python_version`) to `scripts/verify_poc1.py`, with unit tests using mocked SDK responses in `scripts/tests/test_verify_poc1.py`
 
 ### Implementation for User Story 2
 
-- [ ] T027 [US2] Add `scripts/build.sh` that runs frontend `npm ci && npm run build`, then `uv export --no-hashes --no-dev > src/backend/requirements.txt` in `src/backend` (research R7, R8); commit the generated `src/backend/requirements.txt`
-- [ ] T027a [US2] Add `scripts/deploy.sh`: runs `scripts/build.sh`, `databricks bundle validate -t dev`, `databricks bundle deploy -t dev`, starts `swift-hello` compute if `databricks apps get swift-hello -p swift-poc` shows it STOPPED, then `databricks bundle run swift_release_app -t dev`; exits non-zero on any failure (FR-003, SC-001)
-- [ ] T028 [US2] Bind the existing app once: `databricks bundle deployment bind swift_release_app swift-hello -t dev --auto-approve`; save console output to `specs/001-databricks-app-baseline/evidence/bind.txt`. If bind fails, STOP (do not deploy — would create a duplicate app) and record the finding (plan Risks)
-- [ ] T029 [US2] Deploy and start with `scripts/deploy.sh` (after T028 bind); record elapsed time from clean checkout (SC-001) in `specs/001-databricks-app-baseline/evidence/deploy.txt`
-- [ ] T030 [US2] If `/api/me` returns `groups_status: unavailable` on the platform, add `iam.access-control:read` to `user_api_scopes` in `resources/app.yml`, redeploy, and record the finding in `specs/001-databricks-app-baseline/evidence/findings.md` (research R4)
-- [ ] T031 [US2] Redeploy unchanged (`databricks bundle deploy -t dev && databricks bundle run swift_release_app -t dev`) and confirm app still RUNNING (FR-005); append result to `specs/001-databricks-app-baseline/evidence/deploy.txt`
-- [ ] T032 [US2] Write deployment runbook `specs/001-databricks-app-baseline/RUNBOOK.md` with exact commands (validate, bind once, build, deploy, put-secret, run app, run job, verify, stop, destroy) so a second member can repeat it (FR-006); link quickstart.md for expected outcomes
+- [X] T027 [US2] Add `scripts/build.sh` that runs frontend `npm ci && npm run build`, then `uv export --no-hashes --no-dev > src/backend/requirements.txt` in `src/backend` (research R7, R8); commit the generated `src/backend/requirements.txt`
+- [X] T027a [US2] Add `scripts/deploy.sh`: runs `scripts/build.sh`, `databricks bundle validate -t dev`, `databricks bundle deploy -t dev`, starts `swift-hello` compute if `databricks apps get swift-hello -p swift-poc` shows it STOPPED, then `databricks bundle run swift_release_app -t dev`; exits non-zero on any failure (FR-003, SC-001)
+- [X] T028 [US2] Bind the existing app once: `databricks bundle deployment bind swift_release_app swift-hello -t dev --auto-approve`; save console output to `specs/001-databricks-app-baseline/evidence/bind.txt`. If bind fails, STOP (do not deploy — would create a duplicate app) and record the finding (plan Risks)
+- [X] T029 [US2] Deploy and start with `scripts/deploy.sh` (after T028 bind); record elapsed time from clean checkout (SC-001) in `specs/001-databricks-app-baseline/evidence/deploy.txt`
+- [X] T030 [US2] If `/api/me` returns `groups_status: unavailable` on the platform, add `iam.access-control:read` to `user_api_scopes` in `resources/app.yml`, redeploy, and record the finding in `specs/001-databricks-app-baseline/evidence/findings.md` (research R4) — N/A: groups returned with default scopes, see evidence/findings.md F-03
+- [X] T031 [US2] Redeploy unchanged (`databricks bundle deploy -t dev && databricks bundle run swift_release_app -t dev`) and confirm app still RUNNING (FR-005); append result to `specs/001-databricks-app-baseline/evidence/deploy.txt`
+- [X] T032 [US2] Write deployment runbook `specs/001-databricks-app-baseline/RUNBOOK.md` with exact commands (validate, bind once, build, deploy, put-secret, run app, run job, verify, stop, destroy) so a second member can repeat it (FR-006); link quickstart.md for expected outcomes
 
 **Checkpoint**: App RUNNING at its existing URL; V1–V5 PASS; US1 two-user check can now be performed (quickstart §5)
 
@@ -145,11 +145,11 @@ Web app per plan.md: `src/backend/` (app source, uploaded to Databricks Apps), `
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T044 [P] [US4] Add `--teardown-check` mode checks T1 (compute `STOPPED` or app not found) and T2 (no `PENDING`/`RUNNING` runs of `poc1_secret_check`); record minutes since the last stop/destroy in `EvidenceRecord.timings` (SC-007) to `scripts/verify_poc1.py`, with unit tests using mocked SDK responses in `scripts/tests/test_verify_poc1.py`
+- [X] T044 [P] [US4] Add `--teardown-check` mode checks T1 (compute `STOPPED` or app not found) and T2 (no `PENDING`/`RUNNING` runs of `poc1_secret_check`); record minutes since the last stop/destroy in `EvidenceRecord.timings` (SC-007) to `scripts/verify_poc1.py`, with unit tests using mocked SDK responses in `scripts/tests/test_verify_poc1.py`
 
 ### Implementation for User Story 4
 
-- [ ] T045 [US4] Add `scripts/teardown.sh` with `stop` (`databricks apps stop swift-hello -p swift-poc`) and `destroy` (`databricks bundle destroy -t dev --auto-approve`, with an interactive confirmation warning that it deletes `swift-hello` and its URL — research R12) subcommands, each followed by `uv run scripts/verify_poc1.py --teardown-check`
+- [X] T045 [US4] Add `scripts/teardown.sh` with `stop` (`databricks apps stop swift-hello -p swift-poc`) and `destroy` (`databricks bundle destroy -t dev --auto-approve`, with an interactive confirmation warning that it deletes `swift-hello` and its URL — research R12) subcommands, each followed by `uv run scripts/verify_poc1.py --teardown-check`
 - [ ] T046 [US4] Run `scripts/teardown.sh stop` at the end of each test session and keep the produced `specs/001-databricks-app-baseline/evidence/verify-*-teardown` evidence (SC-007)
 
 **Checkpoint**: No POC 1 compute running; teardown evidence recorded

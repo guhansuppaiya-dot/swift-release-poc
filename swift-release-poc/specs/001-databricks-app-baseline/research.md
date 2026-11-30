@@ -52,6 +52,10 @@
 
 ## R4. User API scopes (least privilege)
 
+> **Superseded by implementation finding F-01 (2026-11-27)**: both scopes are platform defaults and
+> the API rejects them as explicit `user_api_scopes`; the field is omitted. See `evidence/findings.md`.
+
+
 - **Decision**: Declare `user_api_scopes: [iam.current-user:read]` only. Add
   `iam.access-control:read` **only if** the verification shows `/api/me` cannot return groups
   with the single scope (recorded as a finding).

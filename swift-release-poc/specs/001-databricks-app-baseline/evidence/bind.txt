@@ -1,0 +1,2 @@
+Successfully bound app with an id 'swift-hello'
+Run 'bundle deploy' to deploy changes to your workspace

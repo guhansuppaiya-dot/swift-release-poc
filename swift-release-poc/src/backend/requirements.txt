@@ -1,0 +1,84 @@
+annotated-doc==0.0.7
+    # via fastapi
+annotated-types==0.8.0
+    # via pydantic
+anyio==4.16.0
+    # via
+    #   fastapi
+    #   starlette
+    #   watchfiles
+certifi==2026.11.20
+    # via
+    #   databricks-sdk
+    #   requests
+cffi==2.1.1 ; platform_python_implementation != 'PyPy'
+    # via cryptography
+charset-normalizer==3.5.3
+    # via requests
+click==8.5.1
+    # via uvicorn
+cryptography==50.0.2
+    # via google-auth
+databricks-sdk==0.171.0
+    # via swift-release-app
+fastapi==0.165.0
+    # via swift-release-app
+google-auth==2.63.1
+    # via databricks-sdk
+h11==0.16.0
+    # via uvicorn
+httptools==0.9.0
+    # via uvicorn
+idna==3.20
+    # via
+    #   anyio
+    #   requests
+opentelemetry-api==1.45.2
+    # via fastapi
+protobuf==7.36.2
+    # via databricks-sdk
+pyasn1==0.6.5
+    # via pyasn1-modules
+pyasn1-modules==0.4.2
+    # via google-auth
+pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
+    # via cffi
+pydantic==2.14.4
+    # via
+    #   fastapi
+    #   swift-release-app
+pydantic-core==2.50.5
+    # via pydantic
+python-dotenv==1.2.4
+    # via uvicorn
+pyyaml==6.0.4
+    # via uvicorn
+requests==2.34.2
+    # via databricks-sdk
+starlette==1.10.0
+    # via fastapi
+typing-extensions==4.16.0
+    # via
+    #   anyio
+    #   fastapi
+    #   opentelemetry-api
+    #   pydantic
+    #   pydantic-core
+    #   starlette
+    #   typing-inspection
+typing-inspection==0.4.5
+    # via
+    #   fastapi
+    #   pydantic
+urllib3==2.8.0
+    # via
+    #   databricks-sdk
+    #   requests
+uvicorn==0.54.0
+    # via swift-release-app
+uvloop==0.23.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
+    # via uvicorn
+watchfiles==1.3.0
+    # via uvicorn
+websockets==17.4
+    # via uvicorn

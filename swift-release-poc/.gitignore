@@ -1,0 +1,32 @@
+# Node
+node_modules/
+src/frontend/dist/
+*.log
+.env*
+*.env
+
+# Build output (frontend is built into the app source dir; synced via databricks.yml sync.include)
+src/backend/static/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.coverage
+coverage.xml
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+
+# Databricks bundle state
+.databricks/
+
+# Universal
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.vscode/
+.idea/
