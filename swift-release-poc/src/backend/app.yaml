@@ -1,2 +1,11 @@
 # Databricks Apps runtime config (research R8)
 command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+env:
+  # Secret value injected by the platform from app resource `demo-secret` (research R5).
+  - name: DEMO_SECRET
+    valueFrom: demo-secret
+  # Names only (shown by /api/secret-status). Keep in sync with var.secret_scope in databricks.yml.
+  - name: DEMO_SECRET_SCOPE
+    value: swift-poc-guhan
+  - name: DEMO_SECRET_KEY
+    value: demo-key

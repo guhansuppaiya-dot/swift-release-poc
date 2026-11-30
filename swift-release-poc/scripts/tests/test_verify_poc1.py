@@ -1,3 +1,4 @@
+import base64
 import json
 from types import SimpleNamespace as NS
 
@@ -27,7 +28,16 @@ def make_app(dep="SUCCEEDED", app_state="RUNNING", compute="ACTIVE", url="https:
     )
 
 
-def make_ws(app=None, apps=("swift-hello",), groups=("users", "elc-group"), jobs=(), runs=()):
+SECRET = "synthetic-123"
+
+
+def make_run(run_id, state="SUCCESS"):
+    return NS(run_id=run_id, state=NS(result_state=NS(value=state)), tasks=[NS(run_id=run_id * 10)])
+
+
+def make_ws(app=None, apps=("swift-hello",), groups=("users", "elc-group"), jobs=(), runs=(),
+            completed=(), outputs=None, secret=SECRET):
+    outputs = outputs or {}
     me = NS(
         emails=[NS(value="guhan@example.com")],
         user_name="guhan@example.com",
@@ -38,18 +48,22 @@ def make_ws(app=None, apps=("swift-hello",), groups=("users", "elc-group"), jobs
         current_user=NS(me=lambda: me),
         jobs=NS(
             list=lambda name: [NS(job_id=j) for j in jobs],
-            list_runs=lambda job_id, active_only: list(runs),
+            list_runs=lambda job_id, active_only=False, completed_only=False, expand_tasks=False:
+                iter(runs if active_only else completed),
+            get_run_output=lambda run_id: NS(logs=outputs.get(run_id, "SECRET_READ=OK\n")),
         ),
+        secrets=NS(get_secret=lambda scope, key: NS(
+            value=base64.b64encode(secret.encode()).decode())),
     )
 
 
-def make_ctx(w=None, responses=None):
+def make_ctx(w=None, responses=None, logs=""):
     responses = responses or {}
     rec = v.EvidenceRecord(run_at_utc="2026-11-27T12:00:00+00:00", mode="verify")
     return v.Context(
         w=w or make_ws(), app_name="swift-hello", job_name="poc1_secret_check",
         scope="swift-poc", key="demo-key",
-        http_get=lambda p: responses.get(p, Resp(404)), record=rec,
+        http_get=lambda p: responses.get(p, Resp(404)), record=rec, app_logs=lambda: logs,
     )
 
 
@@ -165,6 +179,61 @@ def test_v4_email_mismatch():
     assert "email mismatch" in v4.detail
 
 
+# ---------------------------------------------------------------- V6-V8
+
+SECRET_OK = {"available": True, "scope": "swift-poc", "key": "demo-key"}
+
+
+def test_v6_secret_status():
+    ok = make_ctx(responses={"/api/secret-status": Resp(200, SECRET_OK)})
+    assert v.check_v6_secret_status(ok).result == "PASS"
+    extra = make_ctx(responses={"/api/secret-status": Resp(200, dict(SECRET_OK, value="x"))})
+    r = v.check_v6_secret_status(extra)
+    assert r.result == "FAIL" and "fields=" in r.detail
+    off = make_ctx(responses={"/api/secret-status": Resp(200, dict(SECRET_OK, available=False))})
+    assert "available=false" in v.check_v6_secret_status(off).detail
+    assert v.check_v6_secret_status(make_ctx()).result == "FAIL"  # 404
+
+
+def test_v7_three_successful_runs():
+    w = make_ws(jobs=(1,), completed=[make_run(i) for i in (3, 2, 1, 0)])
+    r = v.check_v7_job_runs(make_ctx(w))
+    assert r.result == "PASS" and r.detail.startswith("3/3")
+
+
+def test_v7_failures():
+    assert v.check_v7_job_runs(make_ctx()).result == "FAIL"  # job not deployed
+    few = make_ws(jobs=(1,), completed=[make_run(1), make_run(2)])
+    assert v.check_v7_job_runs(make_ctx(few)).result == "FAIL"
+    failed = make_ws(jobs=(1,), completed=[make_run(1), make_run(2, "FAILED"), make_run(3)])
+    assert v.check_v7_job_runs(make_ctx(failed)).result == "FAIL"
+    no_line = make_ws(jobs=(1,), completed=[make_run(i) for i in (1, 2, 3)],
+                      outputs={10: "something else"})
+    assert v.check_v7_job_runs(make_ctx(no_line)).result == "FAIL"
+
+
+def test_v8_no_leak():
+    w = make_ws(jobs=(1,), completed=[make_run(1)])
+    ctx = make_ctx(w, logs="INFO started\nINFO identity resolved\n")
+    r = v.check_v8_leak_scan(ctx)
+    assert r.result == "PASS" and ctx.record.secret_leak_matches == 0
+    assert SECRET not in r.detail
+
+
+def test_v8_detects_leak_in_job_output_and_logs_without_echoing_value():
+    w = make_ws(jobs=(1,), completed=[make_run(1)], outputs={10: f"oops {SECRET}"})
+    ctx = make_ctx(w, logs=f"value={SECRET}")
+    r = v.check_v8_leak_scan(ctx)
+    assert r.result == "FAIL" and ctx.record.secret_leak_matches == 2
+    assert SECRET not in r.detail
+    assert SECRET not in json.dumps(v.asdict(ctx.record))
+
+
+def test_v8_empty_secret_fails():
+    r = v.check_v8_leak_scan(make_ctx(make_ws(secret="")))
+    assert r.result == "FAIL"
+
+
 # ---------------------------------------------------------------- teardown T1-T2
 
 
@@ -196,15 +265,18 @@ def test_t2_runs():
 # ---------------------------------------------------------------- runner
 
 
-def test_run_checks_verify_mode_is_partial_until_us3():
-    ctx = make_ctx(responses={
+def test_run_checks_verify_mode_all_pass():
+    w = make_ws(jobs=(1,), completed=[make_run(i) for i in (3, 2, 1)])
+    ctx = make_ctx(w, responses={
         "/api/health": Resp(200, {"status": "ok", "python_version": "3.11"}),
         "/api/me": Resp(200, ME_OK),
+        "/api/secret-status": Resp(200, SECRET_OK),
     })
     rec = v.run_checks(ctx, teardown=False)
     ids = [c.id for c in rec.checks]
     assert ids == ["V1", "V2", "V3", "V4", "V5", "V6", "V7", "V8"]
-    assert rec.outcome == "PARTIAL"
+    assert rec.outcome == "PASS", rec.checks
+    assert rec.secret_leak_matches == 0
 
 
 def test_run_checks_exception_becomes_fail():

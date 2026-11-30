@@ -33,8 +33,8 @@ class SecretStatus(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     available: bool
-    scope: Literal["swift-poc"] = "swift-poc"
-    key: Literal["demo-key"] = "demo-key"
+    scope: str = "swift-poc"
+    key: str = "demo-key"
 
 
 class ErrorResponse(BaseModel):

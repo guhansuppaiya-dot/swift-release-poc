@@ -1,0 +1,13 @@
+# POC 1 job runs (T043, SC-004, FR-015)
+# job: poc1_secret_check (id 555210695860162), serverless, triggered via: databricks bundle run poc1_secret_check -t dev
+# scope/key: swift-poc-guhan/demo-key - secret value never recorded
+
+run_id=518140534691219 result=SUCCESS run_as=g***@tigeranalytics.com creator=g***@tigeranalytics.com stdout=SECRET_READ=OK
+  url=https://adb-7405614359250134.14.azuredatabricks.net/?o=7405614359250134#job/555210695860162/run/518140534691219
+run_id=570856984571838 result=SUCCESS run_as=g***@tigeranalytics.com creator=g***@tigeranalytics.com stdout=SECRET_READ=OK
+  url=https://adb-7405614359250134.14.azuredatabricks.net/?o=7405614359250134#job/555210695860162/run/570856984571838
+run_id=413282311407220 result=SUCCESS run_as=g***@tigeranalytics.com creator=g***@tigeranalytics.com stdout=SECRET_READ=OK
+  url=https://adb-7405614359250134.14.azuredatabricks.net/?o=7405614359250134#job/555210695860162/run/413282311407220
+
+run_as: the deploying user (dev target, no run_as set) - accepted POC limitation, see spec FR-015;
+service-principal run_as is a follow-up for POC 4 / real build (research R6).

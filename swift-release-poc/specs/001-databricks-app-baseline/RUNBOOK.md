@@ -3,8 +3,9 @@
 Exact commands to deploy, verify and tear down POC 1 (FR-006). Expected outcomes for each step:
 [quickstart.md](./quickstart.md). All commands run from the repo folder `swift-release-poc/`.
 
-> Naming: `swift-poc` is both the CLI **profile** and the **secret scope name**; `swift_poc` is the
-> bundle **resource key** of that scope. `swift-hello` is the **app name**; `swift_release_app` is
+> Naming: `swift-poc` is the CLI **profile**; the **secret scope** is `swift-poc-guhan` (bundle
+> variable `secret_scope`; `swift-poc` was already taken, findings F-05) and `swift_poc` is its
+> bundle **resource key**. `swift-hello` is the **app name**; `swift_release_app` is
 > its bundle **resource key**.
 
 ## 0. Prerequisites
@@ -26,7 +27,7 @@ databricks bundle deployment bind swift_release_app swift-hello -t dev --auto-ap
 From User Story 3 on, also set the secret value once (never commit it):
 
 ```bash
-databricks secrets put-secret swift-poc demo-key --string-value "synthetic-$(date +%s)" -p swift-poc
+databricks secrets put-secret swift-poc-guhan demo-key --string-value "synthetic-$(date +%s)" -p swift-poc
 ```
 
 ## 2. Deploy (single step, SC-001)

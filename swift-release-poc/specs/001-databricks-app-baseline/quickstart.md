@@ -33,7 +33,7 @@ cd /mnt/d/ELC_App_POC/swift-release-poc
 databricks bundle validate -t dev
 databricks bundle deployment bind swift_release_app swift-hello -t dev --auto-approve   # once only
 databricks bundle deploy -t dev                    # creates scope swift-poc + job, updates swift-hello
-databricks secrets put-secret swift-poc demo-key --string-value "synthetic-$(date +%s)" -p swift-poc
+databricks secrets put-secret swift-poc-guhan demo-key --string-value "synthetic-$(date +%s)" -p swift-poc
 ```
 
 **Expect**: validate shows no errors; bind reports `swift-hello` bound; deploy finishes with no new

@@ -16,6 +16,12 @@ export type UserIdentity = {
   identity_source: "forwarded-user";
 };
 
+export type SecretStatus = {
+  available: boolean;
+  scope: string;
+  key: string;
+};
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -36,3 +42,4 @@ async function getJson<T>(path: string): Promise<T> {
 
 export const getMe = () => getJson<UserIdentity>("/api/me");
 export const getHealth = () => getJson<HealthStatus>("/api/health");
+export const getSecretStatus = () => getJson<SecretStatus>("/api/secret-status");

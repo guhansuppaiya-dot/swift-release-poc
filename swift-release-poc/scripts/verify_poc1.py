@@ -13,7 +13,10 @@ Exit codes: 0 = no FAIL (PASS or PARTIAL), 1 = at least one FAIL, 2 = configurat
 from __future__ import annotations
 
 import argparse
+import base64
+import itertools
 import json
+import subprocess
 import sys
 import time
 from collections.abc import Callable
@@ -126,6 +129,7 @@ class Context:
     key: str
     http_get: Callable[[str], Any]  # (path) -> response with .status_code, .json(), .text
     record: EvidenceRecord
+    app_logs: Callable[[], str] = lambda: ""  # recent `databricks apps logs` output
     cache: dict[str, Any] = field(default_factory=dict)
 
     def app(self) -> Any:
@@ -199,16 +203,68 @@ def check_v4_v5_me(ctx: Context) -> list[CheckResult]:
     return [CheckResult("V4", d4, FAIL if problems else PASS, detail), v5]
 
 
-def check_us3_pending(ctx: Context) -> list[CheckResult]:
-    """V6-V8 belong to User Story 3 (secret + job); not part of the MVP."""
-    return [
-        CheckResult(cid, desc, SKIP, "User Story 3 not implemented yet")
-        for cid, desc in (
-            ("V6", "GET /api/secret-status available"),
-            ("V7", "Last 3 job runs SUCCESS"),
-            ("V8", "Secret value leak scan = 0"),
-        )
-    ]
+def check_v6_secret_status(ctx: Context) -> CheckResult:
+    desc = "GET /api/secret-status available, no extra fields"
+    r = ctx.http_get("/api/secret-status")
+    if r.status_code != 200:
+        return CheckResult("V6", desc, FAIL, f"HTTP {r.status_code}")
+    body = r.json()
+    problems = []
+    if set(body) != {"available", "scope", "key"}:
+        problems.append(f"fields={sorted(body)}")
+    if body.get("available") is not True:
+        problems.append("available=false")
+    if (body.get("scope"), body.get("key")) != (ctx.scope, ctx.key):
+        problems.append(f"names={body.get('scope')}/{body.get('key')}")
+    detail = "; ".join(problems) or f"available=true scope={ctx.scope} key={ctx.key}"
+    return CheckResult("V6", desc, FAIL if problems else PASS, detail)
+
+
+def recent_job_runs(ctx: Context, n: int = 3) -> list[dict[str, Any]]:
+    """Last n completed runs of the job: run_id, result state, task stdout (cached)."""
+    if "runs" in ctx.cache:
+        return ctx.cache["runs"]
+    jobs = list(ctx.w.jobs.list(name=ctx.job_name))
+    runs: list[dict[str, Any]] = []
+    if jobs:
+        listed = ctx.w.jobs.list_runs(job_id=jobs[0].job_id, completed_only=True,
+                                      expand_tasks=True)
+        for run in itertools.islice(listed, n):
+            state = _enum_value(getattr(getattr(run, "state", None), "result_state", None))
+            logs = [
+                ctx.w.jobs.get_run_output(run_id=t.run_id).logs or ""
+                for t in (getattr(run, "tasks", None) or [])
+            ]
+            runs.append({"run_id": run.run_id, "state": state, "logs": "\n".join(logs)})
+    ctx.cache["runs"] = runs
+    return runs
+
+
+def check_v7_job_runs(ctx: Context) -> CheckResult:
+    desc = "Last 3 job runs SUCCESS with SECRET_READ=OK"
+    runs = recent_job_runs(ctx)
+    if not runs:
+        return CheckResult("V7", desc, FAIL, f"no completed runs of {ctx.job_name}")
+    good = [r for r in runs if r["state"] == "SUCCESS" and "SECRET_READ=OK" in r["logs"]]
+    summary = ", ".join(f"{r['run_id']}={r['state']}" for r in runs)
+    ok = len(runs) >= 3 and len(good) == len(runs)
+    return CheckResult("V7", desc, PASS if ok else FAIL, f"{len(good)}/{len(runs)} ok: {summary}")
+
+
+def check_v8_leak_scan(ctx: Context) -> CheckResult:
+    desc = "Secret value leak scan = 0"
+    raw = ctx.w.secrets.get_secret(scope=ctx.scope, key=ctx.key).value or ""
+    secret = base64.b64decode(raw).decode("utf-8", errors="replace").strip()
+    if not secret:
+        return CheckResult("V8", desc, FAIL, "secret is empty; cannot scan")
+    job_texts = [r["logs"] for r in recent_job_runs(ctx)]
+    logs = ctx.app_logs()
+    matches = count_secret_matches(secret, [*job_texts, logs])
+    del secret, raw
+    ctx.record.secret_leak_matches = matches
+    n_lines = logs.count("\n")
+    detail = f"matches={matches} in {len(job_texts)} job outputs + app logs ({n_lines} lines)"
+    return CheckResult("V8", desc, PASS if matches == 0 else FAIL, detail)
 
 
 # --------------------------------------------------------------------------- checks (teardown)
@@ -244,7 +300,7 @@ def run_checks(ctx: Context, teardown: bool) -> EvidenceRecord:
         steps: list[Callable[[Context], Any]] = [check_t1_compute_stopped, check_t2_no_active_runs]
     else:
         steps = [check_v1_deployment, check_v2_no_duplicate, check_v3_health, check_v4_v5_me,
-                 check_us3_pending]
+                 check_v6_secret_status, check_v7_job_runs, check_v8_leak_scan]
     for step in steps:
         try:
             out = step(ctx)
@@ -269,7 +325,13 @@ def build_context(args: argparse.Namespace, record: EvidenceRecord) -> Context:
         headers = w.config.authenticate()  # OAuth bearer from the CLI profile (U2M)
         return httpx.get(base + path, headers=headers, timeout=30, follow_redirects=False)
 
+    def app_logs() -> str:
+        cmd = ["databricks", "apps", "logs", args.app, "-p", args.profile, "--tail-lines", "1000"]
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=120, check=False)
+        return out.stdout + out.stderr
+
     ctx.http_get = http_get
+    ctx.app_logs = app_logs
     return ctx
 
 
@@ -278,7 +340,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--profile", default="swift-poc")
     p.add_argument("--app", default="swift-hello")
     p.add_argument("--job", default="poc1_secret_check")
-    p.add_argument("--scope", default="swift-poc")
+    p.add_argument("--scope", default="swift-poc-guhan")
     p.add_argument("--key", default="demo-key")
     p.add_argument("--evidence-dir", type=Path, default=DEFAULT_EVIDENCE_DIR)
     p.add_argument("--teardown-check", action="store_true")

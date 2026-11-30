@@ -10,6 +10,9 @@ keys and permissions that the verification script and quickstart depend on.
 | `bundle.name` | `swift-release-poc` |
 | `include` | `resources/*.yml` |
 | `sync.include` | `src/backend/static/**` (git-ignored frontend build output, R7) |
+| `variables.secret_scope` | default `swift-poc-guhan` (F-05: `swift-poc` taken) |
+| `variables.app_sp_client_id` | swift-hello app SP client id (F-06) |
+| `sync.exclude` | `specs/**`, `docs/**` |
 | `targets.dev.default` | `true` |
 | `targets.dev.mode` | *not set* (no name prefixes, R2) |
 | `targets.dev.workspace.host` | `https://adb-7405614359250134.14.azuredatabricks.net` |
@@ -25,7 +28,7 @@ keys and permissions that the verification script and quickstart depend on.
 | `description` | `Swift Release POC 1 – deployment baseline` |
 | `source_code_path` | `../src/backend` |
 | `user_api_scopes` | *not set* — platform defaults `iam.current-user:read` + `iam.access-control:read` apply and cannot be declared (evidence/findings.md F-01) |
-| `resources[0]` | `name: demo-secret`, `secret: {scope: swift-poc, key: demo-key, permission: READ}` |
+| `resources[0]` | `name: demo-secret`, `secret: {scope: ${resources.secret_scopes.swift_poc.name}, key: demo-key, permission: READ}` |
 | `permissions` | `CAN_USE` for the second test user (Darshan) or group `elc-group` |
 
 ## `src/backend/app.yaml` (runtime config)
@@ -33,7 +36,7 @@ keys and permissions that the verification script and quickstart depend on.
 | Key | Value |
 |---|---|
 | `command` | `["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]` |
-| `env` | `DEMO_SECRET` ← `valueFrom: demo-secret` |
+| `env` | `DEMO_SECRET` ← `valueFrom: demo-secret`; `DEMO_SECRET_SCOPE`, `DEMO_SECRET_KEY` (names only) |
 
 ## `resources/job.yml`
 
@@ -41,7 +44,7 @@ keys and permissions that the verification script and quickstart depend on.
 |---|---|
 | resource key | `poc1_secret_check` |
 | `name` | `poc1_secret_check` |
-| task | `secret_check`, `spark_python_task.python_file: ../src/jobs/poc1_secret_check.py`, parameters `["--scope","swift-poc","--key","demo-key"]` |
+| task | `secret_check`, `spark_python_task.python_file: ../src/jobs/poc1_secret_check.py`, parameters `["--scope",<scope name>,"--key","demo-key"]`; script exits only on failure (F-07) |
 | compute | serverless (`environments: [{environment_key: default, spec: {client: "2"}}]`) |
 | `max_concurrent_runs` | `1` |
 | schedule | none (manual / `bundle run` only) |
@@ -51,9 +54,10 @@ keys and permissions that the verification script and quickstart depend on.
 | Key | Value |
 |---|---|
 | resource key | `swift_poc` |
-| `name` | `swift-poc` |
+| `name` | `${var.secret_scope}` (`swift-poc-guhan`) |
 | `backend_type` | `DATABRICKS` |
-| secret value | **not in bundle**; `databricks secrets put-secret swift-poc demo-key` |
+| `permissions` | deployer `MANAGE`, app SP (`${var.app_sp_client_id}`) `READ` — required, F-06 |
+| secret value | **not in bundle**; `databricks secrets put-secret swift-poc-guhan demo-key` |
 
 ## Command contract
 

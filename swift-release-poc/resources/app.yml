@@ -9,6 +9,15 @@ resources:
       # user_api_scopes omitted on purpose: iam.current-user:read and iam.access-control:read are
       # platform defaults on every app and the API rejects them as explicit scopes
       # ("not a valid scope", 400). See evidence/findings.md F-01.
+      # Secret delivered by the platform as env DEMO_SECRET (src/backend/app.yaml valueFrom);
+      # the app service principal is granted READ on the scope automatically (research R5).
+      resources:
+        - name: demo-secret
+          description: POC 1 synthetic demo secret
+          secret:
+            scope: ${resources.secret_scopes.swift_poc.name}
+            key: demo-key
+            permission: READ
       # Second test user access (FR / SC-002). Group grant avoids committing personal emails.
       # If the second test user is not in elc-group, add a `user_name` entry instead.
       permissions:

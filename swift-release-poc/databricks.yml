@@ -2,6 +2,17 @@
 bundle:
   name: swift-release-poc
 
+variables:
+  secret_scope:
+    description: Databricks-backed secret scope for the POC demo secret (research R5)
+    default: swift-poc-guhan
+  app_sp_client_id:
+    # Not a secret. Bundle interpolation of the app's SP id is not resolved for ACLs (F-06), so it
+    # is pinned here. Look it up with:
+    #   databricks apps get swift-hello -p swift-poc -o json | jq -r .service_principal_client_id
+    description: Application (client) ID of the swift-hello app service principal
+    default: 1f80761b-04e1-4c07-a501-19d7c17463cc
+
 include:
   - resources/*.yml
 
@@ -9,6 +20,10 @@ sync:
   # Frontend build output is git-ignored but must be uploaded with the app source (research R7)
   include:
     - src/backend/static/**
+  # Specs, evidence and source docs are not needed in the workspace (smaller, faster uploads)
+  exclude:
+    - specs/**
+    - docs/**
 
 targets:
   dev:

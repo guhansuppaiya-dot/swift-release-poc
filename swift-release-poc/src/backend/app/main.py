@@ -15,7 +15,8 @@ from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 
 from app.identity import MissingIdentityError, resolve_identity
-from app.models import ErrorResponse, HealthStatus, UserIdentity
+from app.models import ErrorResponse, HealthStatus, SecretStatus, UserIdentity
+from app.secrets_status import secret_status
 
 DEFAULT_STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
@@ -42,6 +43,10 @@ def build_api_router() -> APIRouter:
             return resolve_identity(dict(request.headers))
         except MissingIdentityError:
             return JSONResponse({"detail": "No forwarded user identity"}, status_code=401)
+
+    @router.get("/secret-status", response_model=SecretStatus)
+    def get_secret_status() -> SecretStatus:
+        return secret_status()
 
     @router.get("/{rest:path}", include_in_schema=False)
     def api_not_found(rest: str) -> JSONResponse:

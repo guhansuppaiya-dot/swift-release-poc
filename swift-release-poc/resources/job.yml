@@ -1,0 +1,19 @@
+# Job that proves non-interactive secret access (research R6, FR-013/FR-015).
+# Serverless compute: nothing left running/billing after the run (Principle III).
+# Runs as the deploying user (dev target); manual trigger only:
+#   databricks bundle run poc1_secret_check -t dev
+resources:
+  jobs:
+    poc1_secret_check:
+      name: poc1_secret_check
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: secret_check
+          environment_key: default
+          spark_python_task:
+            python_file: ../src/jobs/poc1_secret_check.py
+            parameters: ["--scope", "${resources.secret_scopes.swift_poc.name}", "--key", "demo-key"]
+      environments:
+        - environment_key: default
+          spec:
+            client: "2"

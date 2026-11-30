@@ -75,3 +75,33 @@ describe("identity card", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/not signed in/i);
   });
 });
+
+describe("secret indicator", () => {
+  const SECRET = { available: true, scope: "swift-poc", key: "demo-key" };
+
+  it("shows yes when the secret is available", async () => {
+    mockFetch({
+      "/api/me": { status: 200, body: ME },
+      "/api/secret-status": { status: 200, body: SECRET },
+    });
+    renderApp();
+    const el = await screen.findByTestId("secret-status");
+    expect(el).toHaveTextContent("Secret available: yes");
+    expect(el).toHaveTextContent("swift-poc/demo-key");
+  });
+
+  it("shows no when the secret is not available", async () => {
+    mockFetch({
+      "/api/me": { status: 200, body: ME },
+      "/api/secret-status": { status: 200, body: { ...SECRET, available: false } },
+    });
+    renderApp();
+    expect(await screen.findByTestId("secret-status")).toHaveTextContent("Secret available: no");
+  });
+
+  it("shows no when the status call fails", async () => {
+    mockFetch({ "/api/me": { status: 200, body: ME } });
+    renderApp();
+    expect(await screen.findByTestId("secret-status")).toHaveTextContent("Secret available: no");
+  });
+});

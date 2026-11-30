@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ApiError, getMe, type UserIdentity } from "./api";
+import { ApiError, getMe, getSecretStatus, type UserIdentity } from "./api";
 
 // Groups every workspace user has; anything else counts as an "additional" group.
 const DEFAULT_GROUPS = new Set(["users"]);
@@ -60,6 +60,30 @@ function IdentityCard() {
   );
 }
 
+// Availability only - the API never returns the secret value (FR-014).
+function SecretIndicator() {
+  const { data, isPending, isError } = useQuery({
+    queryKey: ["secret-status"],
+    queryFn: getSecretStatus,
+  });
+  if (isPending) return <p className="text-sm text-slate-500">Checking secret…</p>;
+  const available = !isError && data.available;
+  return (
+    <p className="text-sm" data-testid="secret-status">
+      <span className="text-slate-500">Secret available: </span>
+      <span className={available ? "font-medium text-green-700" : "font-medium text-red-700"}>
+        {available ? "yes" : "no"}
+      </span>
+      {!isError && (
+        <span className="text-slate-400">
+          {" "}
+          ({data.scope}/{data.key})
+        </span>
+      )}
+    </p>
+  );
+}
+
 export default function App() {
   return (
     <main className="mx-auto max-w-xl px-4 py-12">
@@ -69,6 +93,9 @@ export default function App() {
       </header>
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <IdentityCard />
+      </section>
+      <section className="mt-4 rounded-xl border border-slate-200 bg-white px-6 py-4 shadow-sm">
+        <SecretIndicator />
       </section>
     </main>
   );
