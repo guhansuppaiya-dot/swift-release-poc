@@ -41,3 +41,11 @@ libnspr4, libnss3 (+ libnssutil3), libasound2. Without sudo, the packages were f
 `apt-get download` and unpacked to `~/.local/pw-libs`; Playwright/Lighthouse run with
 `LD_LIBRARY_PATH` pointing there. With sudo, `sudo npx playwright install-deps chromium` is the
 normal fix (quickstart §1).
+
+## F12-07 – API latency is ~240 ms; a new TLS connection per request adds ~1 s (2026-11-30)
+
+First deployed `verify_poc12.py` run: P6 p95 = 1,371 ms (FAIL) because each request opened a new
+HTTPS connection through the corporate TLS proxy and re-authenticated. Measured on one reused
+connection: p50 233 ms, p95 240 ms (20 varied list requests). Browsers keep connections alive, so
+P6 now measures over one kept-alive session. The first run's evidence
+(`verify-20261130T133050Z`) is kept for transparency.

@@ -277,3 +277,11 @@ def test_evidence_has_no_token_or_full_email(tmp_path):
 def test_parse_args_defaults():
     a = p.parse_args([])
     assert a.app == "swift-hello" and a.evidence_dir == p.DEFAULT_EVIDENCE_DIR
+
+
+def test_p6_uses_timed_get_when_given(tmp_path):
+    calls = []
+    ctx = make_ctx(tmp_path)
+    ctx.timed_get = lambda path: calls.append(path) or Resp(body={})
+    assert p.check_p6_api_timing(ctx).result == v.PASS
+    assert len(calls) == 20

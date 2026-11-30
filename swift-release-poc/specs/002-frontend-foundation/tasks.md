@@ -396,7 +396,7 @@ Lighthouse and `verify_poc12.py` pass; then `scripts/teardown.sh stop` → T1/T2
   - fix any failures and any accessibility issues below 90.
 
   This is the sanity check before deploying.
-- [ ] T043 [US5] Deploy with `scripts/deploy.sh` and record `specs/002-frontend-foundation/evidence/deploy.txt`:
+- [X] T043 [US5] Deploy with `scripts/deploy.sh` and record `specs/002-frontend-foundation/evidence/deploy.txt`:
   the deploy duration, the static bundle size (`du -sh src/backend/static`, largest chunks), and the
   app status (masked emails).
 - [ ] T044 [US5] Against the deployed app, with `DATABRICKS_BEARER` exported (quickstart §5), run

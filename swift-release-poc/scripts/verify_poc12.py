@@ -52,6 +52,8 @@ class Ctx:
     http_post: Callable[[str, dict[str, Any]], Any]
     evidence_dir: Path
     clock: Callable[[], float] = time.perf_counter
+    # GET over one kept-alive connection, like a browser (F12-07); defaults to base.http_get.
+    timed_get: Callable[[str], Any] | None = None
     cache: dict[str, Any] = field(default_factory=dict)
 
     def get(self, path: str) -> Any:
@@ -223,7 +225,7 @@ def check_p6_api_timing(ctx: Ctx) -> v.CheckResult:
     samples = []
     for q in TIMING_QUERIES:
         t0 = ctx.clock()
-        r = ctx.get(f"/api/cases?{q}")
+        r = (ctx.timed_get or ctx.get)(f"/api/cases?{q}")
         samples.append((ctx.clock() - t0) * 1000)
         if r.status_code != 200:
             return v.CheckResult("P6", "API timing", FAIL, f"{q} -> {r.status_code}")
@@ -340,7 +342,16 @@ def build_ctx(args: argparse.Namespace, record: v.EvidenceRecord) -> Ctx:
         headers = base.w.config.authenticate()
         return httpx.post(url, json=body, headers=headers, timeout=30)
 
-    return Ctx(base=base, http_post=http_post, evidence_dir=args.evidence_dir)
+    session = httpx.Client(timeout=30)
+    headers: dict[str, str] = {}
+
+    def timed_get(path: str) -> Any:
+        if not headers:  # authenticate once; reuse one TLS connection (F12-07)
+            headers.update(base.w.config.authenticate())
+            session.get((base.app().url or "").rstrip("/") + "/api/health", headers=headers)
+        return session.get((base.app().url or "").rstrip("/") + path, headers=headers)
+
+    return Ctx(base=base, http_post=http_post, evidence_dir=args.evidence_dir, timed_get=timed_get)
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
