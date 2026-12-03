@@ -33,5 +33,4 @@ Thumbs.db
 
 # Playwright / Lighthouse
 src/frontend/test-results/
-src/frontend/playwright-report/
 .lighthouseci/

@@ -1,4 +1,4 @@
-import { delay, HttpResponse, http } from "msw";
+import { delay, HttpResponse, http } from "@/test/mockHttp";
 import type { ReleaseCase } from "@/client/types.gen";
 import { STATUS_ORDER } from "@/lib/labels";
 import { CASES, detailOf, FACETS, summary, USER } from "@/test/fixtures";

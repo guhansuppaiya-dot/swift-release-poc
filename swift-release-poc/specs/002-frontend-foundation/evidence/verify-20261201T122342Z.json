@@ -1,0 +1,102 @@
+{
+  "run_at_utc": "2026-12-01T12:23:42+00:00",
+  "mode": "verify",
+  "checks": [
+    {
+      "id": "P1",
+      "description": "POC 1 regression (V1-V8)",
+      "result": "PASS",
+      "detail": "V1=PASS, V2=PASS, V3=PASS, V4=PASS, V5=PASS, V6=PASS, V7=PASS, V8=PASS"
+    },
+    {
+      "id": "P1/V1",
+      "description": "App deployed and RUNNING",
+      "result": "PASS",
+      "detail": "deployment=SUCCEEDED app=RUNNING"
+    },
+    {
+      "id": "P1/V2",
+      "description": "Exactly one app named swift-hello*",
+      "result": "PASS",
+      "detail": "apps=['swift-hello']"
+    },
+    {
+      "id": "P1/V3",
+      "description": "GET /api/health ok",
+      "result": "PASS",
+      "detail": "python_version=3.11.18"
+    },
+    {
+      "id": "P1/V4",
+      "description": "GET /api/me matches profile user + groups",
+      "result": "PASS",
+      "detail": "user=g***@tigeranalytics.com; 2 groups match: elc-group, users"
+    },
+    {
+      "id": "P1/V5",
+      "description": "/api/me latency < 5000 ms",
+      "result": "PASS",
+      "detail": "1213.2 ms"
+    },
+    {
+      "id": "P1/V6",
+      "description": "GET /api/secret-status available, no extra fields",
+      "result": "PASS",
+      "detail": "available=true scope=swift-poc-guhan key=demo-key"
+    },
+    {
+      "id": "P1/V7",
+      "description": "Last 3 job runs SUCCESS with SECRET_READ=OK",
+      "result": "PASS",
+      "detail": "3/3 ok: 518140534691219=SUCCESS, 570856984571838=SUCCESS, 413282311407220=SUCCESS"
+    },
+    {
+      "id": "P1/V8",
+      "description": "Secret value leak scan = 0",
+      "result": "PASS",
+      "detail": "matches=0 in 3 job outputs + app logs (455 lines)"
+    },
+    {
+      "id": "P2",
+      "description": "Deep links serve the SPA",
+      "result": "PASS",
+      "detail": "4 paths 200 text/html"
+    },
+    {
+      "id": "P3",
+      "description": "Summary matches worklist totals",
+      "result": "PASS",
+      "detail": "total=500, 7 statuses consistent"
+    },
+    {
+      "id": "P4",
+      "description": "Paging contract",
+      "result": "PASS",
+      "detail": "clamp->5, sort reversal ok"
+    },
+    {
+      "id": "P5",
+      "description": "Decision mock",
+      "result": "PASS",
+      "detail": "empty=422, reject_no_reason=422, stale=409, approve=202, preview=True, unchanged=True"
+    },
+    {
+      "id": "P6",
+      "description": "API list timing p95 < 1000 ms",
+      "result": "PASS",
+      "detail": "n=20 p95=230.1 ms"
+    },
+    {
+      "id": "P7",
+      "description": "Accessibility (Lighthouse)",
+      "result": "SKIP",
+      "detail": "no evidence file"
+    }
+  ],
+  "timings": {
+    "api_list_p95_ms": 230.1,
+    "api_list_p50_ms": 225.6
+  },
+  "secret_leak_matches": 0,
+  "outcome": "PARTIAL"
+}

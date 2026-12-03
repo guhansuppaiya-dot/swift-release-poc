@@ -1,21 +1,27 @@
 <!--
 Sync Impact Report
-- Version change: template (unversioned) → 1.0.0
-- Modified principles: all placeholders replaced (template had 5 slots; project defines 7)
-  - [PRINCIPLE_1_NAME] → I. Prove-or-Disprove
-  - [PRINCIPLE_2_NAME] → II. Synthetic Data Only
-  - [PRINCIPLE_3_NAME] → III. Cost Discipline
-  - [PRINCIPLE_4_NAME] → IV. Infrastructure as Code
-  - [PRINCIPLE_5_NAME] → V. Security by Default
-  - Added → VI. Verifiable
-  - Added → VII. Simplicity
-- Added sections: Technology Stack & Sandbox Constraints; Development Workflow & Quality Gates
+- Version change: 1.0.0 → 1.1.0
+- Bump rationale: MINOR. The Technology Stack section gains binding rules (table library,
+  test tooling, hand-maintained API client); no principle is removed or redefined.
+- Modified principles:
+  - VI. Verifiable: frontend testing bullet reworded; Playwright removed (Vitest +
+    Testing Library against src/frontend/src/test/mockHttp.ts)
+- Modified sections:
+  - Technology Stack & Sandbox Constraints → Frontend: adds TanStack Table v9 (replaces
+    AG Grid; AG Grid Enterprise licence caveat no longer applies), the frontend test
+    tooling, and the rule that src/frontend/src/client is committed and maintained by hand
+    (no @hey-api/openapi-ts generation)
+- Added sections: none
 - Removed sections: none
 - Templates reviewed (not modified, read at runtime):
-  ✅ .specify/templates/plan-template.md (Constitution Check gate picks up principles I–VII)
-  ✅ .specify/templates/spec-template.md (success criteria align with Principle I)
-  ✅ .specify/templates/tasks-template.md (teardown + verification tasks align with III, VI)
-- Deferred TODOs: none
+  ✅ .specify/templates/plan-template.md (Constitution Check picks up the amended text)
+  ✅ .specify/templates/spec-template.md (no tool references)
+  ✅ .specify/templates/tasks-template.md (no tool references)
+- Follow-up TODOs:
+  - If AD-04 in SR_App_Architecture.xlsx names AG Grid, the switch to TanStack Table is an
+    ADR deviation and MUST be flagged in specs/002-frontend-foundation/plan.md with the ADR ID.
+  - specs/002-frontend-foundation (spec, plan, research, quickstart, contracts, tasks) still
+    references AG Grid / Playwright / MSW / openapi-ts.
 -->
 
 # Swift Release POC Constitution
@@ -86,8 +92,9 @@ the POC would invalidate its conclusions.
 - Backend code MUST maintain at least 80% test coverage (pytest + coverage).
 - Every POC MUST ship a scripted verification (shell or Python) that checks its pass/fail
   criteria against the deployed resources and writes results into `evidence/`.
-- Frontend logic with behaviour beyond display SHOULD have Vitest tests; Playwright MAY be
-  used for end-to-end checks.
+- Frontend logic with behaviour beyond display SHOULD have Vitest + Testing Library tests,
+  run against the in-house fake backend `src/frontend/src/test/mockHttp.ts`; no other
+  HTTP-mocking or browser end-to-end tool is used.
 
 Rationale: a POC result is only trustworthy if it can be re-run and reproduced.
 
@@ -104,7 +111,13 @@ Rationale: POCs are throwaway-tolerant; complexity slows learning and hides resu
 ## Technology Stack & Sandbox Constraints
 
 - **Frontend**: React 19 + Vite + TypeScript; Tailwind CSS v4 + shadcn/ui; TanStack Router
-  and TanStack Query. Further libraries follow `docs/source/Swift_Release_Frontend_Matrix (1).html`.
+  and TanStack Query; TanStack Table v9 for data tables (headless, styled with shadcn/ui,
+  server-side paging and sorting). Further libraries follow
+  `docs/source/Swift_Release_Frontend_Matrix (1).html`.
+- **Frontend testing**: Vitest + Testing Library only (see Principle VI).
+- **API client**: the typed client in `src/frontend/src/client` is committed and maintained
+  by hand; there is no generation step, so backend API changes MUST be mirrored there in
+  the same change.
 - **Backend**: Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, Databricks SDK;
   dependency and environment management with `uv`.
 - **Data**: Lakebase as the writable application database (fallback Azure Postgres per OD-01);
@@ -145,4 +158,4 @@ Rationale: POCs are throwaway-tolerant; complexity slows learning and hides resu
   clarifications and wording.
 - Compliance is checked at every plan (Constitution Check) and at `/speckit-analyze`.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-27
+**Version**: 1.1.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-01

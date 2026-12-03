@@ -6,7 +6,7 @@
 #
 # Dark mode: the app's default theme is "system", so Chrome's forced dark colour scheme is used
 # (analyze U1). Headers go through a private temp file (never on the command line, never in
-# evidence). CHROME_PATH defaults to Playwright's Chromium.
+# evidence). Browser: CHROME_PATH, a system Chrome, or the cached Playwright Chromium (see below).
 source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 
 BASE_URL="${BASE_URL:-http://localhost:8000}"
@@ -19,10 +19,27 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 chmod 700 "$WORK"
 
+# Browser for Lighthouse (analyze U1): CHROME_PATH, else a system Chrome/Chromium, else the newest
+# Chromium already in ~/.cache/ms-playwright (left over from POC 12's first build; no npm package
+# needed). In WSL that Chromium needs the libraries unpacked to ~/.local/pw-libs (finding F12-06).
 if [[ -z "${CHROME_PATH:-}" ]]; then
-  CHROME_PATH="$(cd "$FRONTEND" && node -e "console.log(require('playwright-core').chromium.executablePath())")"
+  for c in google-chrome google-chrome-stable chromium chromium-browser; do
+    if command -v "$c" >/dev/null 2>&1; then CHROME_PATH="$(command -v "$c")"; break; fi
+  done
+fi
+if [[ -z "${CHROME_PATH:-}" ]]; then
+  CHROME_PATH="$(ls -1d "$HOME"/.cache/ms-playwright/chromium-*/chrome-linux*/chrome 2>/dev/null | sort -V | tail -n 1)"
+fi
+if [[ -z "${CHROME_PATH:-}" || ! -x "$CHROME_PATH" ]]; then
+  echo "No Chrome/Chromium found. Install Chrome or set CHROME_PATH (quickstart §1)." >&2
+  exit 2
 fi
 export CHROME_PATH
+PW_LIBS="${PW_LIBS:-$HOME/.local/pw-libs/root/usr/lib/x86_64-linux-gnu}"
+if [[ -d "$PW_LIBS" ]]; then
+  export LD_LIBRARY_PATH="$PW_LIBS${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+echo "==> Chrome: $CHROME_PATH"
 
 HEADERS="$WORK/headers.json"
 python3 - "$HEADERS" "$BASE_URL" <<'PY'

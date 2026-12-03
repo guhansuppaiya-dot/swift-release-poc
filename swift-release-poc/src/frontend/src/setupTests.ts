@@ -3,7 +3,7 @@ import { cleanup } from "@testing-library/react";
 import { requests } from "@/test/handlers";
 import { server } from "@/test/server";
 
-// --- jsdom gaps used by Radix, AG Grid and ECharts -----------------------------------------
+// --- jsdom gaps used by Radix and ECharts -----------------------------------------
 class ResizeObserverStub {
   observe() {}
   unobserve() {}

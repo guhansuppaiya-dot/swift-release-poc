@@ -221,7 +221,7 @@ TIMING_QUERIES = [
 
 
 def check_p6_api_timing(ctx: Ctx) -> v.CheckResult:
-    """API round trip, 20 varied list requests, p95 < 1000 ms (SC-002 supporting)."""
+    """API round trip, 20 varied list requests, p95 < 1000 ms (SC-002 measure since 2026-12-01)."""
     samples = []
     for q in TIMING_QUERIES:
         t0 = ctx.clock()
@@ -245,54 +245,27 @@ def newest(evidence_dir: Path, prefix: str) -> Path | None:
     return files[-1] if files else None
 
 
-def check_p7_browser(ctx: Ctx) -> list[v.CheckResult]:
-    """Browser evidence: timing p95, accessibility >= 90 x 6, e2e passed (SC-002/003/007)."""
-    out = []
-    t = newest(ctx.evidence_dir, "worklist-timing")
-    if t is None:
-        out.append(v.CheckResult("P7a", "Worklist timing (browser)", SKIP, "no evidence file"))
-    else:
-        d = json.loads(t.read_text())
-        ok = d.get("count", len(d.get("samples", []))) >= 20 and d["p95_ms"] <= TIMING_LIMIT_MS
-        out.append(
-            v.CheckResult(
-                "P7a",
-                "Worklist timing (browser) p95 <= 1 s",
-                PASS if ok else FAIL,
-                f"{t.name}: n={d.get('count')} p95={d['p95_ms']} ms host={d.get('base_host')}",
-            )
-        )
+def check_p7_accessibility(ctx: Ctx) -> v.CheckResult:
+    """Accessibility evidence: newest a11y-*.json scores >= 90 on 3 pages x 2 themes (SC-003).
+
+    Re-plan 2026-12-01: the browser-timing (P7a, worklist-timing-*.json) and e2e (P7c, e2e-*.json)
+    sub-checks are retired with Playwright. SC-002 is measured by P6; SC-007's walkthrough is the
+    manual record evidence/walkthrough-<UTC>.md (contracts/verify-cli.md).
+    """
     a = newest(ctx.evidence_dir, "a11y")
     if a is None:
-        out.append(v.CheckResult("P7b", "Accessibility (Lighthouse)", SKIP, "no evidence file"))
-    else:
-        d = json.loads(a.read_text())
-        rows = d["results"] if isinstance(d, dict) else d
-        low = [f"{r['page']}/{r['theme']}={r['score']}" for r in rows if r["score"] < A11Y_MIN]
-        ok = len(rows) >= 6 and not low
-        scores = ", ".join(f"{r['page']}/{r['theme']}={r['score']}" for r in rows)
-        out.append(
-            v.CheckResult(
-                "P7b",
-                "Accessibility >= 90 (3 pages x 2 themes)",
-                PASS if ok else FAIL,
-                f"{a.name}: {scores}",
-            )
-        )
-    e = newest(ctx.evidence_dir, "e2e")
-    if e is None:
-        out.append(v.CheckResult("P7c", "E2E smoke", SKIP, "no evidence file"))
-    else:
-        d = json.loads(e.read_text())
-        out.append(
-            v.CheckResult(
-                "P7c",
-                "E2E smoke walkthrough",
-                PASS if d.get("status") == "passed" else FAIL,
-                f"{e.name}: {d.get('status')} host={d.get('base_host')}",
-            )
-        )
-    return out
+        return v.CheckResult("P7", "Accessibility (Lighthouse)", SKIP, "no evidence file")
+    d = json.loads(a.read_text())
+    rows = d["results"] if isinstance(d, dict) else d
+    low = [f"{r['page']}/{r['theme']}={r['score']}" for r in rows if r["score"] < A11Y_MIN]
+    ok = len(rows) >= 6 and not low
+    scores = ", ".join(f"{r['page']}/{r['theme']}={r['score']}" for r in rows)
+    return v.CheckResult(
+        "P7",
+        "Accessibility >= 90 (3 pages x 2 themes)",
+        PASS if ok else FAIL,
+        f"{a.name}: {scores}",
+    )
 
 
 # --------------------------------------------------------------------------- runner
@@ -313,7 +286,7 @@ def run_checks(ctx: Ctx, teardown: bool) -> v.EvidenceRecord:
             check_p4_paging,
             check_p5_decision,
             check_p6_api_timing,
-            check_p7_browser,
+            check_p7_accessibility,
         ]
     for step in steps:
         try:

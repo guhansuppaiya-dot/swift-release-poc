@@ -1,3 +1,24 @@
+# POC 12 deploy - 2026-12-01T10:49:15Z (redeploy after the 2026-12-01 stack change, T044)
+
+command: scripts/deploy.sh (build -> bundle validate -> deploy -> start -> run; no client generation)
+deploy_duration_s: 455 (includes npm ci, build, compute start from STOPPED)
+bundle: Files 115 uploaded, 14 deleted; Resources 0 created, 0 changed, 0 deleted, 5 unchanged
+app_status: RUNNING | compute: ACTIVE | python 3.11.18
+smoke: /api/health ok; /, /worklist?status=posted&page=2, /nope -> 200 text/html; /api/cases/summary total 500
+served build: assets/index-BwZsx8nJ.js (matches the local build); no AG Grid code in the served bundle
+
+static bundle size: 1.4M (was 2.1M with AG Grid)
+largest chunks (raw / gzip):
+assets/index-BwZsx8nJ.js          664.62 kB │ gzip: 214.98 kB
+assets/routes-CgM0UDiF.js         526.51 kB │ gzip: 181.05 kB
+assets/cases._caseId-DNe94fnC.js   62.53 kB │ gzip:  21.92 kB
+assets/worklist-DYh2uWMO.js        38.52 kB │ gzip:  12.19 kB   (was 812.26 kB / 231.13 kB with AG Grid)
+assets/label-DCY8BR0k.js           33.26 kB │ gzip:   9.90 kB
+
+---
+
+## Previous deploy (AG Grid build, kept for comparison)
+
 # POC 12 deploy - 2026-11-30T13:33:53Z
 
 command: scripts/deploy.sh (build incl. gen:api -> bundle validate -> deploy -> start -> run)

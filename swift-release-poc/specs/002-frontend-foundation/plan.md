@@ -1,6 +1,10 @@
 # Implementation Plan: POC 12 – Frontend Foundation
 
-**Branch**: `002-frontend-foundation` | **Date**: 2026-11-30 | **Spec**: [spec.md](./spec.md)
+**Branch**: `002-frontend-foundation` | **Date**: 2026-11-30 (re-planned 2026-12-01) | **Spec**: [spec.md](./spec.md)
+
+**Re-plan 2026-12-01** (constitution v1.1.0, spec amendment of the same date): AG Grid → TanStack
+Table v9; Playwright, MSW and `@hey-api/openapi-ts` removed; the API client is hand-maintained.
+The current code in `src/frontend` is the source of truth for this plan.
 
 **Input**: Feature specification from `/specs/002-frontend-foundation/spec.md`
 
@@ -11,16 +15,17 @@ Replace POC 1's one-card page with the production frontend stack on the same Dat
 
 - an app shell (side nav, top bar with the forwarded user, breadcrumbs, light/dark/system theme in
   a persisted Zustand store, error/loading/not-found pages);
-- three pages: Home status cards, a Release worklist (AG Grid Community driven as a controlled grid
-  over server-side pages whose view lives in the URL), and Case detail with a Zod-validated
-  decision form posting to a mock endpoint.
+- three pages: Home status cards, a Release worklist (TanStack Table v9, headless and styled with
+  shadcn/ui, over server-side pages whose view lives in the URL), and Case detail with a
+  Zod-validated decision form posting to a mock endpoint.
 
 The FastAPI backend gains a mock cases API behind a `CaseSource` adapter (500 seeded synthetic
-cases, no database). The frontend talks to it only through a client generated from FastAPI's
-OpenAPI by `@hey-api/openapi-ts` (axios + TanStack Query plugins).
+cases, no database). The frontend talks to it only through the typed client in `src/frontend/src/client`
+(axios + TanStack Query options). It was first generated from FastAPI's OpenAPI and is now
+committed and maintained by hand (research R5).
 
-Deploy, verification and teardown reuse POC 1's bundle and scripts. A new `verify_poc12.py`, plus
-Playwright (walkthrough, timing) and Lighthouse (accessibility), produce the evidence. Details:
+Deploy, verification and teardown reuse POC 1's bundle and scripts. A new `verify_poc12.py` (incl. API
+timing), Lighthouse (accessibility) and a recorded manual walkthrough produce the evidence. Details:
 [research.md](./research.md).
 
 ## Technical Context
@@ -30,32 +35,34 @@ Playwright (walkthrough, timing) and Lighthouse (accessibility), produce the evi
 
 **Primary Dependencies**:
 - Front end (new): `@tanstack/react-router` + `@tanstack/router-plugin`, `zustand`,
-  `ag-grid-community` + `ag-grid-react` (Community only), `react-hook-form` + `@hookform/resolvers`
+  `@tanstack/react-table` 9 (headless table; `@tanstack/react-virtual` deferred, R4), `react-hook-form` + `@hookform/resolvers`
   + `zod` 4, `axios`, shadcn/ui (Radix-based, copied in), `lucide-react`, `date-fns` + `date-fns-tz`,
   `echarts` + `echarts-for-react` (one Home status chart). Per `docs/source/Swift_Release_Frontend_Matrix`;
   `react-pdf`/`pdfjs-dist` are deferred to the CoA viewer POC (no PDF in these pages).
 - Front end (existing): React 19, Vite 6, Tailwind v4, TanStack Query 5.
-- Dev: `@hey-api/openapi-ts`, `msw`, `@playwright/test`, `lighthouse`.
+- Dev: Vitest + Testing Library + jsdom, `lighthouse`. Removed 2026-12-01: `ag-grid-*`,
+  `@hey-api/openapi-ts`, `msw`, `@playwright/test`.
 - Back end: unchanged (FastAPI, Pydantic v2, databricks-sdk).
 - See research R1.
 
 **Storage**: None. Synthetic data in memory (`MockCaseSource`, seed `20261130`); UI preferences in
 browser `localStorage`.
 
-**Testing**: pytest + pytest-cov (≥80% gate); Vitest + Testing Library + msw; Playwright
-(Chromium) e2e and timing; Lighthouse accessibility; `scripts/verify_poc12.py` (P1–P7)
+**Testing**: pytest + pytest-cov (≥80% gate); Vitest + Testing Library against the in-house fake
+back end `src/test/mockHttp.ts`; Lighthouse accessibility; manual walkthrough with screenshots
+(FR-028); `scripts/verify_poc12.py` (P1–P7)
 
 **Target Platform**: Databricks Apps (`swift-hello`, Azure eastus sandbox); latest Chrome and Edge
 on desktop (NFR-001)
 
 **Project Type**: Web application (SPA + API in one deployable app), reusing the POC 1 bundle
 
-**Performance Goals**: Worklist page/sort/filter → rows shown ≤ 1 s for 95% of 20 changes on the
-deployed app (SC-002); loading state after 300 ms; Home → decision in < 60 s (SC-004)
+**Performance Goals**: Worklist page/sort/filter requests ≤ 1 s for 95% of ≥ 20 requests on the
+deployed app (SC-002, measured by P6) and no visible wait > 1 s in the manual walkthrough; loading state after 300 ms; Home → decision in < 60 s (SC-004)
 
 **Constraints**:
 - Accessibility score ≥ 90 on 3 pages × 2 themes (SC-003);
-- no Enterprise grid features;
+- free, open-source libraries only (no licensed table features);
 - no new workspace resources;
 - POC 1 checks still pass (SC-008);
 - synthetic data only;
@@ -73,17 +80,20 @@ deployed app (SC-002); loading state after 300 ms; Home → decision in < 60 s (
 | II. Synthetic Data Only | Seeded, reproducible data; no real data | ✅ FR-021 | ✅ `MockCaseSource` fixed seed; fictitious names (data-model.md) |
 | III. Cost Discipline | Stop billed resources; teardown task | ✅ FR-025, SC-009 | ✅ Reuses stopped `swift-hello`; `teardown.sh stop` each session; no new resources |
 | IV. Infrastructure as Code | Bundle + CLI ≥ 1.16, no click-ops | ✅ | ✅ No bundle change; deploy via `scripts/deploy.sh` |
-| V. Security by Default | Workspace sign-in, least privilege, no secrets in code/evidence | ✅ Identity reused from POC 1 | ✅ No new scopes or grants. The bearer token for e2e/Lighthouse comes from an env var only and is never stored. Evidence: masked emails, user menu closed in screenshots. Per-user data rules N/A (no user-scoped data, spec FR-026) |
-| VI. Verifiable | Backend ≥ 80%; scripted verification → evidence; Vitest for logic | ✅ FR-027–031 | ✅ pytest gate, `verify_poc12.py`, Vitest + msw, Playwright |
+| V. Security by Default | Workspace sign-in, least privilege, no secrets in code/evidence | ✅ Identity reused from POC 1 | ✅ No new scopes or grants. The bearer token for Lighthouse comes from an env var only and is never stored. Evidence: masked emails, user menu closed in screenshots. Per-user data rules N/A (no user-scoped data, spec FR-026) |
+| VI. Verifiable | Backend ≥ 80%; scripted verification → evidence; Vitest for logic | ✅ FR-027–031 | ✅ pytest gate, `verify_poc12.py`, Vitest + Testing Library + `mockHttp.ts` (constitution v1.1.0); manual walkthrough evidence |
 | VII. Simplicity | Minimum code; each new dependency justified | ⚠️ Many new front-end dependencies | ✅ Justified below: evaluating this stack *is* the POC. No speculative layers: one adapter (AD-21), no state duplication (R2) |
 | Stack section | Matches constitution + frontend matrix | ✅ React 19 + Vite + TS, Tailwind v4 + shadcn/ui, TanStack Router/Query, matrix libraries | ✅ |
 
 **ADR / architecture conflicts flagged** (no blocker):
 
 - **AD-03 (Python 3.12)**: the Apps runtime is 3.11 (POC 1 F-02). Code stays `>=3.11`.
-- **AD-04 (AG Grid)**: only Community features are used. The server-side row model and Excel export
-  are Enterprise (licence decision open), so the grid is used in controlled mode over server pages
-  (R4). This result feeds the licence decision.
+- **AD-04 (React + TypeScript with AG Grid)**: **deviation**. Decision 2026-12-01 replaces AG Grid
+  with TanStack Table v9 (free, MIT, headless; R4). The AG Grid Enterprise licence question no
+  longer applies to this POC. AD-04 in `SR_App_Architecture.xlsx` needs an update by the
+  architecture owner; until then this plan records the deviation.
+- **AD-26 / AD-31 (end-to-end tests, smoke test)**: **deviation**. Automated browser e2e is removed
+  (2026-12-01); the smoke walkthrough is manual with screenshots (spec FR-028).
 - **AD-20 (dashboards are AI/BI)**: the Home cards are counts only, not a dashboard substitute.
 - **NFR-001 (FRS recommends excluding WCAG)**: the accessibility ≥ 90 target is a POC quality bar,
   not a compliance claim.
@@ -105,7 +115,7 @@ specs/002-frontend-foundation/
 ├── contracts/
 │   ├── openapi-cases.yaml   # 5 new endpoints + schemas
 │   ├── ui-routes.md         # routes, shell elements, accessible names, store
-│   └── verify-cli.md        # verify_poc12.py P1–P7, browser evidence producers
+│   └── verify-cli.md        # verify_poc12.py P1–P7, evidence producers
 ├── checklists/requirements.md
 ├── evidence/            # created during implementation
 └── tasks.md             # /speckit-tasks (not created here)
@@ -116,8 +126,7 @@ specs/002-frontend-foundation/
 ```text
 databricks.yml, resources/*.yml          # unchanged (POC 1)
 scripts/
-├── build.sh                             # + npm run gen:api before the build
-├── export_openapi.py                    # NEW: create_app().openapi() -> src/frontend/openapi.json
+├── build.sh                             # npm ci + build (no client generation)
 ├── verify_poc12.py                      # NEW: P1–P7 (imports verify_poc1)
 ├── a11y_poc12.sh                        # NEW: Lighthouse accessibility -> evidence/a11y-<UTC>.json
 └── tests/test_verify_poc12.py           # NEW
@@ -133,25 +142,21 @@ src/backend/
     ├── test_cases_api.py                # NEW
     └── test_case_source.py              # NEW
 src/frontend/
-├── openapi.json                         # NEW (generated, committed)
-├── openapi-ts.config.ts                 # NEW
 ├── components.json                      # NEW (shadcn)
-├── playwright.config.ts                 # NEW
-├── e2e/smoke.spec.ts, e2e/timing.spec.ts  # NEW
 ├── index.html                           # + pre-mount theme script
 ├── vite.config.ts                       # + TanStack Router plugin, @ alias
 └── src/
-    ├── client/                          # NEW (generated, committed): types, sdk, axios client, query options
+    ├── client/                          # NEW (committed, hand-maintained): types, sdk, axios client, query options
     ├── routes/                          # NEW (file-based): __root.tsx, index.tsx, worklist.tsx, cases.$caseId.tsx
     ├── routeTree.gen.ts                 # generated by the router plugin
     ├── components/
     │   ├── ui/                          # shadcn components
     │   ├── shell/                       # AppShell, SideNav, TopBar, UserMenu, ThemeMenu, Breadcrumbs, NotFound, RouteError
-    │   ├── worklist/                    # FilterBar, CasesGrid, Pager
+    │   ├── worklist/                    # FilterBar, CasesGrid (TanStack Table), Pager, StatusBadge
     │   └── case/                        # CaseHeader, ResultsTable, DecisionForm
     ├── store/ui.ts                      # Zustand (persist) + useResolvedTheme
     ├── lib/                             # api.ts (axios setup), format.ts (date-fns), labels.ts, schemas.ts (zod)
-    ├── test/                            # msw handlers + fixtures, render helpers
+    ├── test/                            # mockHttp.ts (fake back end), handlers, fixtures, render helpers
     ├── main.tsx                         # QueryClient + RouterProvider
     └── index.css                        # Tailwind v4 + shadcn tokens (light/dark)
 ```
@@ -159,7 +164,7 @@ src/frontend/
 **Structure Decision**: Keep POC 1's single deployable web app (FastAPI serves the built SPA from
 `src/backend/static`). Backend features go in a `cases` package next to the POC 1 modules. The
 frontend uses file-based routes and feature component folders. The old `App.tsx` / `api.ts` are
-replaced by the routes and the generated client. POC 1 tests are moved into the shell/identity
+replaced by the routes and the typed client. POC 1 tests are moved into the shell/identity
 tests.
 
 ## Complexity Tracking
@@ -168,6 +173,7 @@ tests.
 |-----------|------------|-------------------------------------|
 | POC 12 not in tracker xlsx (Principle I) | The team added this POC on 2026-11-30 to de-risk the frontend before POC 2/8 | User decision 2026-11-30: do not update the xlsx; the spec/plan/OUTCOME in `specs/002-frontend-foundation/` are the POC record |
 | ~12 new front-end runtime libraries (Principle VII) | The hypothesis is "this exact stack works on Databricks Apps". Each library is in the frontend matrix | A smaller stack would not test the decision being evaluated |
-| Generated API client committed to git | Readable reviews; frontend builds without Python | Generating only at build time hides contract changes from review |
-| Playwright + Lighthouse dev tooling | SC-002/003 need browser-level timing and an accessibility score | Manual stopwatch/DevTools is not reproducible (Principle VI) |
+| Hand-maintained API client (constitution v1.1.0) | Fewer tools; frontend builds without Python | Generation (`@hey-api/openapi-ts`) removed by the 2026-12-01 decision; drift risk is covered by tsc, the Vitest tests and P3–P5 against the real API |
+| Lighthouse dev tooling | SC-003 needs a reproducible accessibility score | Manual DevTools audits are not reproducible (Principle VI) |
+| Manual walkthrough instead of browser e2e (AD-26/31 deviation) | Decision 2026-12-01 removed Playwright | Screenshots per step + Vitest journey coverage keep it reviewable |
 | `CaseSource` adapter (an abstraction before a second implementation) | AD-21 requires every source behind an adapter, and POC 2 replaces the mock | Direct in-router data would be rewritten in POC 2 |

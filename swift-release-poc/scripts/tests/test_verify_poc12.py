@@ -205,36 +205,38 @@ def a11y_rows(score=95):
     ]
 
 
-def test_p7_missing_files_skip(tmp_path):
-    out = p.check_p7_browser(make_ctx(tmp_path))
-    assert [c.result for c in out] == [v.SKIP] * 3
+def test_p7_missing_file_skip(tmp_path):
+    r = p.check_p7_accessibility(make_ctx(tmp_path))
+    assert r.id == "P7" and r.result == v.SKIP
 
 
-def test_p7_newest_file_and_thresholds(tmp_path):
-    write(tmp_path, "worklist-timing-20261130T090000Z.json", {"count": 20, "p95_ms": 1500})
-    write(
-        tmp_path,
-        "worklist-timing-20261130T100000Z.json",
-        {"count": 20, "p95_ms": 420, "base_host": "localhost:8000"},
-    )
+def test_p7_newest_file_and_threshold(tmp_path):
+    write(tmp_path, "a11y-20261130T090000Z.json", {"results": a11y_rows(score=50)})
     write(tmp_path, "a11y-20261130T100000Z.json", {"results": a11y_rows()})
-    write(tmp_path, "e2e-20261130T100000Z.json", {"status": "passed", "base_host": "x"})
-    out = p.check_p7_browser(make_ctx(tmp_path))
-    assert [c.result for c in out] == [v.PASS] * 3
-    assert "localhost:8000" in out[0].detail
+    r = p.check_p7_accessibility(make_ctx(tmp_path))
+    assert r.result == v.PASS and "a11y-20261130T100000Z.json" in r.detail
 
 
-def test_p7_below_threshold_fails(tmp_path):
-    write(tmp_path, "worklist-timing-1.json", {"count": 12, "p95_ms": 300})
+def test_p7_below_threshold_or_too_few_rows_fails(tmp_path):
     write(tmp_path, "a11y-1.json", a11y_rows(score=89))
+    assert p.check_p7_accessibility(make_ctx(tmp_path)).result == v.FAIL
+    write(tmp_path, "a11y-2.json", {"results": a11y_rows()[:5]})
+    assert p.check_p7_accessibility(make_ctx(tmp_path)).result == v.FAIL
+
+
+def test_p7_ignores_retired_browser_evidence(tmp_path):
+    """P7a/P7c retired 2026-12-01: timing/e2e files are neither read nor reported."""
+    write(tmp_path, "a11y-1.json", {"results": a11y_rows()})
+    write(tmp_path, "worklist-timing-1.json", {"count": 1, "p95_ms": 9999})
     write(tmp_path, "e2e-1.json", {"status": "failed"})
-    assert [c.result for c in p.check_p7_browser(make_ctx(tmp_path))] == [v.FAIL] * 3
+    assert p.check_p7_accessibility(make_ctx(tmp_path)).result == v.PASS
+    assert not hasattr(p, "check_p7_browser")
 
 
 # ---------------------------------------------------------------- runner + evidence
 
 
-def test_run_checks_partial_when_browser_evidence_missing(tmp_path, monkeypatch):
+def test_run_checks_partial_when_a11y_evidence_missing(tmp_path, monkeypatch):
     monkeypatch.setattr(
         p,
         "check_p1_regression",
@@ -242,8 +244,17 @@ def test_run_checks_partial_when_browser_evidence_missing(tmp_path, monkeypatch)
     )
     rec = p.run_checks(make_ctx(tmp_path), teardown=False)
     ids = [c.id for c in rec.checks]
-    assert ids[:2] == ["P1", "P1/V8"] and "P6" in ids and "P7c" in ids
+    assert ids[:2] == ["P1", "P1/V8"] and ids[-2:] == ["P6", "P7"]
+    assert "P7a" not in ids and "P7c" not in ids
     assert rec.outcome == "PARTIAL"  # P7 SKIP; P1 sub-results do not count
+
+
+def test_run_checks_pass_with_a11y_evidence_only(tmp_path, monkeypatch):
+    """No timing/e2e files any more: a11y evidence alone lets the outcome reach PASS."""
+    monkeypatch.setattr(p, "check_p1_regression", lambda ctx: v.CheckResult("P1", "x", v.PASS))
+    write(tmp_path, "a11y-1.json", {"results": a11y_rows()})
+    rec = p.run_checks(make_ctx(tmp_path), teardown=False)
+    assert rec.outcome == v.PASS, [(c.id, c.result, c.detail) for c in rec.checks]
 
 
 def test_run_checks_exception_becomes_fail(tmp_path, monkeypatch):

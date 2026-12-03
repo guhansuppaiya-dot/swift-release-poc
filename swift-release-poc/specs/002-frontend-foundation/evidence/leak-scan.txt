@@ -1,0 +1,30 @@
+# POC 12 repository leak/PII scan (T048, FR-012 reuse) - 2026-12-01T12:33:25Z
+
+Files scanned: 235 (git tracked + untracked-not-ignored = what a commit would include; 3 binary files scanned as bytes)
+Secret value (swift-poc-guhan/demo-key, fetched in memory only): 0 matches
+
+Databricks PAT (dapi + 32 hex): 0 files
+JWT / OAuth token (eyJ...): 0 files
+Bearer header with a value: 0 files
+client secret assignment: 0 files
+
+Unmasked workspace email addresses in committable files: 0 files
+Other email domains seen (not PII): example.com (synthetic users), b.com / else.com (test fixtures in
+scripts/tests/test_verify_poc1.py and src/backend/tests/test_health.py)
+Check works: masked workspace emails (x***@domain) are present in verify evidence and correctly not flagged.
+
+Evidence JSON files in specs/002-frontend-foundation/evidence (all included above): 5
+  verify-20261130T133050Z.json
+  verify-20261130T133256Z.json
+  verify-20261130T135441Z-teardown.json
+  verify-20261201T122342Z.json
+  verify-20261201T122646Z-teardown.json
+
+Screenshots folder (specs/002-frontend-foundation/evidence/screens/): does not exist yet - the manual walkthrough (T044) has not been done. RE-SCAN REQUIRED after the walkthrough: check every screenshot shows only the display name (user menu closed), no tokens, no full emails.
+
+Result: PASS (text/JSON evidence; screenshots pending re-scan after T044)
+
+Method: same as POC 1 T051 - `git ls-files -co --exclude-standard`; the secret is read with the
+Databricks SDK into memory and compared byte-wise, never printed or stored; regexes for dapi PATs,
+JWTs, Bearer values and client_secret assignments; an email is unmasked when it is in the
+workspace domain and its local part has no '*'.

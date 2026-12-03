@@ -227,7 +227,7 @@
             </div>
           </td>
           <td class="reason-col">
-            Tailwind has zero runtime styling lag, meaning our heavy AG Grid tables run faster. shadcn/ui lets us own the source code for things like the 21 CFR Part 11 e-signature modal, giving us total control to lock it down without fighting a third-party library.
+            Tailwind has zero runtime styling lag, meaning our heavy TanStack Table data tables run faster. shadcn/ui lets us own the source code for things like the 21 CFR Part 11 e-signature modal, giving us total control to lock it down without fighting a third-party library.
           </td>
         </tr>
 
@@ -265,19 +265,21 @@
           <td class="category-col">Data Tables</td>
           <td class="recommended-col">
             <span class="badge-primary">
-              <a href="https://www.ag-grid.com/react-data-grid/" target="_blank" class="doc-link">AG Grid React <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+              <a href="https://tanstack.com/table/latest" target="_blank" class="doc-link">TanStack Table <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+              +
+              <a href="https://tanstack.com/virtual/latest" target="_blank" class="doc-link">TanStack Virtual <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
             </span>
           </td>
           <td class="alternative-col">
             <div class="alt-item">
               <span class="badge-alt">
-                <a href="https://tanstack.com/table/latest" target="_blank" class="doc-link">TanStack Table <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
+                <a href="https://www.ag-grid.com/react-data-grid/" target="_blank" class="doc-link">AG Grid React <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/></svg></a>
               </span><br>
-              Too basic. We would have to code column pinning and checkboxes from scratch.
+              Feature-rich, but key features (row grouping, server-side row model, Excel export) need a paid Enterprise licence, and its own theming fights Tailwind/shadcn.
             </div>
           </td>
           <td class="reason-col">
-            Already decided in the architecture. Handles server-side pagination so we don't crash the Databricks App container by trying to load 10,000 release cases into the browser memory at once.
+            Free and open source (MIT), no licence cost. It is "headless": it handles sorting, filtering, pagination, row selection (checkboxes) and column pinning logic, while we draw the table ourselves with Tailwind + shadcn/ui so it matches the rest of the app. Pairs naturally with TanStack Query for server-side pagination, so we never load 10,000 release cases into the browser at once. TanStack Virtual only renders the rows on screen, keeping big tables fast.
           </td>
         </tr>
 
@@ -355,11 +357,37 @@
       </tbody>
     </table>
 
+    <h2 style="margin-top:40px;font-size:20px;color:#1e293b;">Libraries at a Glance</h2>
+    <table>
+      <thead><tr><th class="category-col">Library</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td class="category-col">React 19</td><td>UI framework</td></tr>
+        <tr><td class="category-col">Vite</td><td>Build tool</td></tr>
+        <tr><td class="category-col">TypeScript</td><td>Type-safe JavaScript</td></tr>
+        <tr><td class="category-col">Tailwind CSS</td><td>Styling</td></tr>
+        <tr><td class="category-col">shadcn/ui</td><td>UI components</td></tr>
+        <tr><td class="category-col">TanStack Router</td><td>Page navigation</td></tr>
+        <tr><td class="category-col">TanStack Query</td><td>Data fetching</td></tr>
+        <tr><td class="category-col">Zustand</td><td>Screen state</td></tr>
+        <tr><td class="category-col">Axios</td><td>API calls</td></tr>
+        <tr><td class="category-col">TanStack Table</td><td>Data tables</td></tr>
+        <tr><td class="category-col">TanStack Virtual</td><td>Fast large tables</td></tr>
+        <tr><td class="category-col">Apache ECharts</td><td>Charts &amp; lineage graph</td></tr>
+        <tr><td class="category-col">React Hook Form</td><td>Forms</td></tr>
+        <tr><td class="category-col">Zod</td><td>Data validation</td></tr>
+        <tr><td class="category-col">react-pdf</td><td>PDF viewer</td></tr>
+        <tr><td class="category-col">lucide-react</td><td>Icons</td></tr>
+        <tr><td class="category-col">clsx + tailwind-merge</td><td>Style helpers</td></tr>
+        <tr><td class="category-col">date-fns</td><td>Dates &amp; time zones</td></tr>
+        <tr><td class="category-col">Vitest + Testing Library</td><td>Testing</td></tr>
+      </tbody>
+    </table>
+
     <div class="code-block">
       <span class="code-title">Terminal: Total NPM Packages Needed</span>
-      npm install react react-dom @tanstack/react-router @tanstack/react-query zustand axios   ag-grid-react ag-grid-community echarts echarts-for-react   react-pdf pdfjs-dist react-hook-form zod @hookform/resolvers   lucide-react clsx tailwind-merge date-fns date-fns-tz
+      npm install react react-dom @tanstack/react-router @tanstack/react-query zustand axios   @tanstack/react-table @tanstack/react-virtual echarts echarts-for-react   react-pdf pdfjs-dist react-hook-form zod @hookform/resolvers   lucide-react clsx tailwind-merge date-fns date-fns-tz
   
-npm install -D typescript vite @vitejs/plugin-react tailwindcss @tailwindcss/vite   @hey-api/openapi-ts vitest @testing-library/react msw @playwright/test
+npm install -D typescript vite @vitejs/plugin-react tailwindcss @tailwindcss/vite   vitest @testing-library/react
     </div>
   </div>
 </body>

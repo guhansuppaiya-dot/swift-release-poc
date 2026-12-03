@@ -6,6 +6,12 @@
 
 **Status**: Draft
 
+**Amended**: 2026-12-01 – frontend stack decision (constitution v1.1.0): the worklist table uses a free,
+open-source headless table library instead of AG Grid; browser end-to-end and browser timing
+automation are removed; front-end tests use an in-house simulated back end; the typed API client is
+kept in the repo and maintained by hand (no generation step). User-visible behaviour is unchanged.
+The **Input** line below is the original request, kept verbatim.
+
 **Input**: User description: "POC 12 – Frontend foundation. Build the production frontend stack on the existing swift-hello Databricks App (React 19 + Vite + TS, Tailwind v4 + shadcn/ui, TanStack Router + TanStack Query + Zustand, axios with client generated via @hey-api/openapi-ts from FastAPI OpenAPI, AG Grid Community, React Hook Form + Zod, lucide-react, date-fns). Deliver an app shell (sidebar nav, top bar with signed-in user from /api/me, breadcrumbs, light/dark theme persisted in a Zustand store, error/loading/404 pages) and three pages: Home (KPI cards of release case counts by status), Release worklist (AG Grid with server-side paging/sort/filter over ~500 synthetic inspection lots from a mock FastAPI endpoint, row click opens detail), and Case detail /cases/$id (lot header, results table, decision form validated with Zod, submitted to a mock endpoint, no persistence). Synthetic data only, no database, no per-user data access rules (later POCs). Success: all three pages deployed via the existing bundle and scripts/deploy.sh, deep links work, worklist pages 500 rows in under 1 s per page, Lighthouse accessibility >= 90, frontend tests (Vitest + msw) plus one Playwright smoke test through all pages, backend coverage >= 80%, app stopped after each session."
 
 ## POC Context & Traceability
@@ -15,9 +21,9 @@
 | Tracker | POC 12 "Frontend foundation". Added by the team on 2026-11-30; **not yet in** `docs/source/App POC tracker.xlsx` (add a row when the tracker is next updated) |
 | Hypothesis | The chosen front-end stack (frontend matrix, AD-04) can deliver Swift Release's core screen patterns: app shell, KPI landing, large server-paged worklist and case detail with a validated decision form. It runs and deploys on the existing Databricks App with no new infrastructure |
 | Pass means | All three pages work at the app URL after the standard one-step deploy, with the speed, accessibility and test targets below met |
-| If it fails | Record which part of the stack failed (e.g. the grid at volume, routing on the app URL) and the replacement choice. Hosting itself was proven by POC 1 |
+| If it fails | Record which part of the stack failed (e.g. the table at volume, routing on the app URL) and the replacement choice. Hosting itself was proven by POC 1 |
 | Builds on | POC 1 (`001-databricks-app-baseline`): app `swift-hello`, bundle, deploy/teardown/verify scripts, `/api/me`, `/api/health`, `/api/secret-status` |
-| Architecture IDs exercised | AD-04 (React + TypeScript with AG Grid), AD-21 (every source behind an adapter with a mock), AD-23 (optimistic locking: case version shown, conflict handling, mock only), AD-24 (UTC stored, local time shown), AD-26 / AD-31 (unit and end-to-end tests, coverage gate, smoke test), NFR-001 (persona navigation, drill-down, latest Chrome and Edge), NFR-024 (server-side paging) |
+| Architecture IDs exercised | AD-04 (React + TypeScript; the ADR names AG Grid, replaced on 2026-12-01 by a free headless table library: deviation flagged in plan.md), AD-21 (every source behind an adapter with a mock), AD-23 (optimistic locking: case version shown, conflict handling, mock only), AD-24 (UTC stored, local time shown), AD-26 / AD-31 (unit tests and coverage gate; the end-to-end smoke walkthrough is manual on the deployed app as of 2026-12-01), NFR-001 (persona navigation, drill-down, latest Chrome and Edge), NFR-024 (server-side paging) |
 | Screens previewed | M-06 Release decision: release case queue (S6/S7) and case detail (S8), with synthetic data and no real decision effect |
 | Architecture notes | AD-20: real KPI dashboards are embedded AI/BI dashboards (POC 11). The Home cards here are simple counts, not a dashboard substitute. NFR-001: the FRS recommends excluding WCAG; the accessibility target below is a POC quality bar, not a compliance claim |
 | Outcome recording | PASS / FAIL / PARTIAL with evidence in `specs/002-frontend-foundation/evidence/` |
@@ -67,7 +73,7 @@ case's detail page. The page address keeps the current page, sort and filters, s
 share or bookmark that exact view.
 
 **Why this priority**: The worklist is the main daily screen (M-06) and the riskiest part of the
-stack: large data, server-side paging, and grid licence limits (Community edition only).
+stack: large data and server-side paging, using only free, open-source libraries.
 
 **Independent Test**: With the shell in place, open the worklist and page through all results.
 Sort and filter, and time each page change. Copy the address into a new tab and confirm the same
@@ -175,7 +181,7 @@ the app and confirm nothing is left running.
   error hint, and pages that don't need identity keep working.
 - **No forwarded identity (local run)**: the top bar shows "Not signed in through the workspace";
   pages still render with synthetic data so local development works.
-- **Very long values** (vendor names, reasons up to 1,000 characters): text is truncated in the grid
+- **Very long values** (vendor names, reasons up to 1,000 characters): text is truncated in the table
   with the full value on hover. The reason field limits input and shows a character count.
 - **Paging past the end**: if the address asks for a page beyond the last (e.g. a stale bookmark),
   the worklist shows the last valid page.
@@ -254,8 +260,11 @@ the app and confirm nothing is left running.
   across all case statuses and buckets.
 - **FR-022**: The case data MUST be served through a replaceable source adapter, so POC 2 can swap
   the mock for the real database without changing the pages (AD-21).
-- **FR-023**: The front end MUST call the back end through a client generated from the back end's
-  published API description. Hand-written request and response types MUST NOT be used.
+- **FR-023**: The front end MUST call the back end only through one typed client kept in the
+  repository, whose request and response types match the back end's published API description.
+  Any change to the back-end API MUST update the client in the same change; pages MUST NOT make
+  requests outside the client. (Amended 2026-12-01: the client is maintained by hand, not
+  generated.)
 - **FR-024**: Existing POC 1 capabilities MUST keep working: identity, health, secret status, the
   job, and the POC 1 verification checks.
 - **FR-025**: The app MUST be deployed with the existing POC 1 bundle and one-step deploy script, with
@@ -267,8 +276,10 @@ the app and confirm nothing is left running.
 
 - **FR-027**: Automated front-end tests MUST cover the shell, worklist, case detail form validation
   and Home, using a simulated back end (no network).
-- **FR-028**: One automated end-to-end check MUST walk Home → worklist (page, sort, filter) → case
-  detail → submit decision, against a running app.
+- **FR-028**: The journey Home → worklist (page, sort, filter) → case detail → submit decision MUST
+  be walked through manually on the deployed app, with a screenshot of each step stored as
+  evidence. Automated browser end-to-end tests are out of scope (decision 2026-12-01); the same
+  journey's steps are covered by the automated front-end tests of FR-027.
 - **FR-029**: Back-end automated tests MUST keep line coverage at or above 80%.
 - **FR-030**: An automated accessibility audit MUST be run on each of the three pages, and the
   scores stored as evidence.
@@ -299,8 +310,9 @@ the app and confirm nothing is left running.
 
 - **SC-001**: After the standard one-step deploy, 3 out of 3 pages (Home, worklist, a case detail)
   load at the app URL when opened directly in a new tab. 0 manual setup steps beyond POC 1.
-- **SC-002**: Over 20 timed worklist page, sort and filter changes on about 500 cases on the deployed
-  app, 95% show the new results within 1 second of the user's action.
+- **SC-002**: Over at least 20 timed worklist page, sort and filter requests on about 500 cases
+  against the deployed app, 95% return the requested page within 1 second; in the manual
+  walkthrough (FR-028) no page, sort or filter change shows a visible wait beyond 1 second.
 - **SC-003**: The automated accessibility audit scores at least 90/100 on each of the 3 pages, in
   both light and dark appearance.
 - **SC-004**: A first-time user can go from Home to a specific case (via a status card and the
@@ -309,8 +321,8 @@ the app and confirm nothing is left running.
   or short reason, stale version) are blocked with a message next to the problem, and 0 reach the
   mock service as valid decisions.
 - **SC-006**: The appearance choice survives 5 out of 5 reloads and a browser restart.
-- **SC-007**: All automated front-end tests pass, the end-to-end walkthrough passes against the
-  deployed app, and back-end line coverage is at least 80%.
+- **SC-007**: All automated front-end tests pass, the manual walkthrough of FR-028 on the deployed
+  app is completed and recorded as evidence, and back-end line coverage is at least 80%.
 - **SC-008**: POC 1 verification still reports PASS for all its checks after the new frontend is
   deployed.
 - **SC-009**: Within 10 minutes of each test session ending, app compute is stopped, confirmed by
@@ -325,9 +337,8 @@ the app and confirm nothing is left running.
   configuration and dashboards are later POCs or the real build.
 - **Branding**: no ELC brand guide is available yet. A neutral, professional theme is used with
   colour settings kept in one place so brand colours can be swapped later.
-- **Grid licence**: only the free (Community) edition of the grid library is used. Features that
-  need the paid edition (server-side row model, Excel export) are out of scope. The licence
-  decision stays open (frontend matrix caveat).
+- **Table library**: a free, open-source table library is used, so no licence decision is needed
+  (decision 2026-12-01 replaces AG Grid). Excel export stays out of scope (POC 8).
 - **Browsers**: latest Chrome and Edge on desktop (NFR-001). Mobile layouts are out of scope;
   narrow-window behaviour is limited to the collapsible side navigation.
 - **Data volume**: about 500 synthetic cases is enough to prove paging. Volume testing (100k rows,
@@ -339,6 +350,7 @@ the app and confirm nothing is left running.
   (AD-24).
 - **Hosting**: the existing app `swift-hello`, its bundle and scripts from POC 1 are reused. POC 1's
   evidence is kept unchanged in its own folder.
-- **Measurement**: worklist timing is measured in the browser on the deployed app from user action
-  to rendered rows. The accessibility audit uses a standard automated audit tool's accessibility
+- **Measurement**: worklist timing is measured as the deployed app's response time for each
+  requested page, sort and filter (automated), plus the manual walkthrough for on-screen
+  responsiveness. Automated in-browser timing is out of scope (decision 2026-12-01). The accessibility audit uses a standard automated audit tool's accessibility
   score.

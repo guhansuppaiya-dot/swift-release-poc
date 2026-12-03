@@ -135,4 +135,4 @@ Never sent to the server. If storage is blocked, the in-memory defaults are used
 ## Existing POC 1 entities (unchanged)
 
 `HealthStatus`, `UserIdentity`, `SecretStatus`, `ErrorResponse`: see
-`specs/001-databricks-app-baseline/data-model.md`. Only `operation_id`s are added (research R5).
+`specs/001-databricks-app-baseline/data-model.md`. Only `operation_id`s are added; they match the client function names (research R5).

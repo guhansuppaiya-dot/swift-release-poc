@@ -1,11 +1,11 @@
 # Contract: UI Routes, Shell and Store
 
 What the pages expose to users and tests. Selectors use accessible roles and names (Testing
-Library / Playwright `getByRole`), so the tests and the accessibility goal (SC-003) agree.
+Library `getByRole`), so the tests and the accessibility goal (SC-003) agree.
 
 ## Routes
 
-| Path | Page | Search params | Breadcrumb | Data (generated query options) |
+| Path | Page | Search params | Breadcrumb | Data (query options from `src/client`) |
 |---|---|---|---|---|
 | `/` | Home | — | Home | `getCaseSummaryOptions` |
 | `/worklist` | Release worklist | `CaseQuery` (data-model.md); invalid values dropped via `.catch()` and URL rewritten | Home › Release worklist | `listCasesOptions(query)`, `getCaseFacetsOptions` |
@@ -44,15 +44,19 @@ All addresses must work when opened directly (server catch-all, POC 1 R7).
   - comboboxes "Status", "Bucket", "Plant", "Vendor" (each with an "All" option);
   - searchbox "Search lot, material or PO" (300 ms debounce);
   - button "Clear filters".
-- Grid (AG Grid, role `grid`): columns Inspection lot, Material, Vendor, Plant, PO, Batch, Bucket,
-  Status (badge), Created (local time). Header click cycles asc → desc → default and updates `sort`/`order`.
-- Row click or Enter on a focused row → `/cases/<case_id>`.
+- Table (TanStack Table v9 + shadcn `Table`): `<table role="grid" aria-label="Release cases">`.
+  Columns Inspection lot, Material, Vendor, Plant, PO, Batch, Bucket, Status (badge), Created
+  (local time). Each header is a button; a click cycles asc → desc → default and updates
+  `sort`/`order`. The header cell carries `aria-sort` (`ascending` / `descending` / `none`).
+- Data rows: `<tr data-row-index="<n>" tabindex="0">`; cells `role="gridcell"` (`tabindex="-1"`).
+  Long vendor names are truncated with the full value in `title`. No rows → one row "No cases".
+- Row click or Enter on a focused row (or a cell inside it) → `/cases/<case_id>`.
 - Pager: buttons "First page", "Previous page", "Next page", "Last page", text
   "Page `<n>` of `<m>`", combobox "Rows per page" (25/50/100). Changing a filter resets `page` to 1.
 - Empty: text "No cases match these filters" + button "Clear filters".
-- `data-testid="worklist-rows-ready"` is set on the grid wrapper with
-  `data-query-key="<serialised query>"` when the rows for the current URL are rendered. This is
-  the timing hook for `e2e/timing.spec.ts` (SC-002).
+- `data-testid="worklist-rows-ready"` is set on the table wrapper with
+  `data-query-key="<serialised query>"` when the rows for the current URL are rendered. The Vitest
+  worklist tests wait on it; it also serves manual timing checks (SC-002 is measured by P6).
 
 ## Case detail
 
@@ -79,4 +83,4 @@ All addresses must work when opened directly (server catch-all, POC 1 R7).
 | `sidebarCollapsed: boolean` | `toggleSidebar()` | yes |
 
 Derived (not stored): `resolvedTheme: 'light' | 'dark'` via the `useResolvedTheme()` hook (system
-preference + listener). This drives the `html.dark` class and the AG Grid colour scheme.
+preference + listener). This drives the `html.dark` class (the table follows via the shadcn tokens).

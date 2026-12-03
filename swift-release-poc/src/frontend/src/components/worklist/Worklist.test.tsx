@@ -6,7 +6,7 @@ import { renderRoute } from "@/test/render";
 const listCalls = () => requests.filter((r) => r.path === "/api/cases");
 const lastList = () => listCalls().at(-1)!.params;
 const grid = () => screen.getByTestId("worklist-rows-ready");
-const dataRows = () => within(grid()).getAllByRole("row").filter((r) => r.getAttribute("row-index") !== null);
+const dataRows = () => within(grid()).getAllByRole("row").filter((r) => r.getAttribute("data-row-index") !== null);
 
 async function ready() {
   await waitFor(() => expect(grid()).toHaveAttribute("data-query-key", expect.stringMatching(/page/)));

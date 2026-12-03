@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { delay, HttpResponse, http } from "msw";
+import { delay, HttpResponse, http } from "@/test/mockHttp";
 import { STATUS_LABELS, STATUS_ORDER } from "@/lib/labels";
 import { CASES, summary } from "@/test/fixtures";
 import { renderRoute } from "@/test/render";

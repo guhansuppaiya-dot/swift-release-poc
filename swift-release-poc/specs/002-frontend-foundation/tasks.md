@@ -10,11 +10,17 @@ description: "Task list for POC 12 – Frontend Foundation"
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/ (openapi-cases.yaml,
 ui-routes.md, verify-cli.md), quickstart.md
 
-**Tests**: REQUESTED by the spec (FR-027 front-end tests with a simulated back end, FR-028 e2e,
-FR-029 backend ≥ 80%, FR-030 accessibility audit) and the constitution (Principle VI). Test tasks
-come before their implementation tasks in each phase.
+**Regenerated 2026-12-01** for the stack decision (spec amendment, plan re-plan, constitution
+v1.1.0): AG Grid → TanStack Table v9; Playwright, MSW and `@hey-api/openapi-ts` removed; the API
+client is hand-maintained. Task IDs are kept stable: completed tasks keep their status and were
+reworded to match the code as it is now; T039, T040, T042 and T044 are new open tasks in the
+slots of removed Playwright work.
 
-**Organization**: Tasks are grouped by user story. The whole mock cases API (backend + generated
+**Tests**: REQUESTED by the spec (FR-027 front-end tests with a simulated back end, FR-028 manual
+walkthrough, FR-029 backend ≥ 80%, FR-030 accessibility audit) and the constitution (Principle VI).
+Test tasks come before their implementation tasks in each phase.
+
+**Organization**: Tasks are grouped by user story. The whole mock cases API (backend + typed
 client) is **Foundational**, because every page depends on it. US5 (deploy and verify, P2) runs
 **last** because it validates all pages on the deployed app.
 
@@ -32,13 +38,16 @@ client) is **Foundational**, because every page depends on it. US5 (deploy and v
 
 - [X] T001 Add front-end dependencies to `src/frontend/package.json` per research R1, keeping the
   existing Vite 6 / Vitest 4 / TS ~5.8 majors:
-  - runtime: `@tanstack/react-router`, `zustand`, `ag-grid-community`, `ag-grid-react`, `react-hook-form`, `@hookform/resolvers`, `zod`, `axios`, `lucide-react`, `date-fns`, `date-fns-tz`, `echarts`, `echarts-for-react`, `radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`;
-  - dev: `@tanstack/router-plugin`, `@hey-api/openapi-ts`, `msw`, `@playwright/test`, `lighthouse`, `@types/node`.
+  - runtime: `@tanstack/react-router`, `@tanstack/react-table` (v9), `zustand`, `react-hook-form`, `@hookform/resolvers`, `zod`, `axios`, `lucide-react`, `date-fns`, `date-fns-tz`, `echarts`, `echarts-for-react`, `radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`;
+  - dev: `@tanstack/router-plugin`, `lighthouse`, `@types/node`, Vitest + Testing Library + jsdom.
 
   Run `npm install`. `npm audit` must report no high or critical issues; record any accepted
   moderate issues in the task notes.
   - *Done*: `npm audit --omit=dev` = 0. Full audit: 11 high / 23 moderate, all in the dev-only
     `lighthouse` tree (puppeteer-core, basic-ftp, extract-zip…), never shipped (F12-01).
+  - *2026-12-01*: `ag-grid-community`, `ag-grid-react`, `@hey-api/openapi-ts`, `msw` and
+    `@playwright/test` uninstalled; `@tanstack/react-table` 9 installed. `@tanstack/react-virtual`
+    deferred (research R4).
 - [X] T002 Configure the `@` path alias (`src/*`) in `src/frontend/tsconfig.json` and
   `src/frontend/vite.config.ts`. Add `@tanstack/router-plugin/vite`
   (`target: 'react'`, `autoCodeSplitting: true`, routes dir `src/routes`) **before**
@@ -51,28 +60,21 @@ client) is **Foundational**, because every page depends on it. US5 (deploy and v
   - *Done, with deviations*: `sonner` removed (outcomes are inline status/alert per ui-routes.md);
     filters/page size use a styled native `<select>` (`ui/native-select.tsx`) instead of the Radix
     Select — real combobox semantics, no portal, simpler tests (F12-03).
-- [X] T004 [P] Add npm scripts in `src/frontend/package.json`:
-  - `gen:api` = `uv run --project ../backend python ../../scripts/export_openapi.py && openapi-ts` (backend env has FastAPI; analyze I1);
-  - `test` (vitest);
-  - `e2e` (`playwright test`).
-
-  Create `src/frontend/playwright.config.ts`:
-  - Chromium only; `BASE_URL` env (default `http://localhost:8000`);
-  - when `DATABRICKS_BEARER` is set, `extraHTTPHeaders.Authorization = Bearer …`;
-  - when the base URL is localhost, inject synthetic `X-Forwarded-Email: qc.analyst@example.com` and `X-Forwarded-Preferred-Username: QC Analyst` (no access token);
-  - `testDir: e2e`; the vitest config excludes `e2e/**`.
-
-  Run `npx playwright install chromium`.
+- [X] T004 [P] Keep only the `dev`, `build`, `test` (vitest) and `preview` npm scripts in
+  `src/frontend/package.json`. *2026-12-01*: removed the `gen:api` and `e2e` scripts, deleted
+  `src/frontend/playwright.config.ts` and the `src/frontend/e2e/` folder, dropped them from the
+  `include` list in `src/frontend/tsconfig.json`, and removed the `e2e/**` exclude in
+  `src/frontend/vite.config.ts` (research R10).
 - [X] T005 [P] Create `specs/002-frontend-foundation/evidence/.gitkeep` and
-  `specs/002-frontend-foundation/evidence/findings.md` (header only). Add `src/frontend/test-results/`,
-  `src/frontend/playwright-report/` and `.lighthouseci/` to `.gitignore`.
+  `specs/002-frontend-foundation/evidence/findings.md` (header only). Add `src/frontend/test-results/`
+  and `.lighthouseci/` to `.gitignore` (*2026-12-01*: `playwright-report/` entry removed).
 
 ---
 
 ## Phase 2: Foundational (Blocking Prerequisites)
 
-**Purpose**: Mock cases API behind the adapter, OpenAPI export, generated client, API/test plumbing,
-shared formatting. All pages depend on this.
+**Purpose**: Mock cases API behind the adapter, the typed client, API/test plumbing, shared
+formatting. All pages depend on this.
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
@@ -128,32 +130,30 @@ shared formatting. All pages depend on this.
   - add `operation_id`s `getHealth`, `getMe`, `getSecretStatus` to the POC 1 routes.
 
   Makes T007 pass. Backend coverage stays ≥ 80%.
-- [X] T011 Create `scripts/export_openapi.py`, which writes `create_app().openapi()` (sorted keys,
-  indent 2) to `src/frontend/openapi.json` without starting a server. Create
-  `src/frontend/openapi-ts.config.ts`:
-  - input `openapi.json`, output `src/client`;
-  - plugins `@hey-api/client-axios`, `@hey-api/typescript`, `@hey-api/sdk`, `@tanstack/react-query`.
-
-  Run `npm run gen:api` and commit `src/frontend/openapi.json` and `src/frontend/src/client/`.
-  Add `npm run gen:api` before the frontend build in `scripts/build.sh` (research R5).
-- [X] T012 Create `src/frontend/src/lib/api.ts`, which configures the generated axios client
+- [X] T011 Commit the typed API client in `src/frontend/src/client/` (types, sdk functions, axios
+  client, TanStack Query options) for the operationIds in contracts/openapi-cases.yaml; it is
+  maintained by hand from now on (research R5, spec FR-023). *2026-12-01*: deleted
+  `scripts/export_openapi.py`, `src/frontend/openapi-ts.config.ts` and `src/frontend/openapi.json`,
+  and removed `npm run gen:api` from `scripts/build.sh` (now `npm ci && npm run build`).
+- [X] T012 Create `src/frontend/src/lib/api.ts`, which configures the typed client's axios instance
   (`baseURL: ''`, 10 s timeout, and an interceptor normalising errors to `{status, detail}`).
   Rewrite `src/frontend/src/main.tsx` to create the `QueryClient` (retry 1, `staleTime` 30 s) and
   the router (`routeTree.gen.ts`, `context: {queryClient}`, `defaultPendingMs: 300`,
   `defaultPreload: 'intent'`). Render `RouterProvider` inside `QueryClientProvider` (research R2/R3).
 - [X] T013 [P] Create the test infrastructure:
-  - `src/frontend/src/test/fixtures.ts`: a small typed fixture set built from generated types (60 cases across all statuses, 2 details);
-  - `src/frontend/src/test/handlers.ts`: msw v3 handlers for all 8 operations, including list paging/sort/filter over the fixtures, 404/409/422 paths and a 401 `/api/me` variant;
+  - `src/frontend/src/test/mockHttp.ts`: the in-house fake back end (replaces MSW, 2026-12-01). It installs an axios adapter on the typed client and offers `http.get/post`, `HttpResponse.json`, `delay` and `setupServer()` with `listen/use/resetHandlers/close`; 10 ms simulated latency; unhandled requests error (research R10);
+  - `src/frontend/src/test/fixtures.ts`: a small typed fixture set built from the client types (60 cases across all statuses, 2 details);
+  - `src/frontend/src/test/handlers.ts`: handlers for all 8 operations, including list paging/sort/filter over the fixtures, 404/409/422 paths and a 401 `/api/me` variant, plus a `requests` log;
   - `src/frontend/src/test/server.ts`;
   - `src/frontend/src/test/render.tsx`: `renderRoute(path)` with a memory-history router and a fresh QueryClient.
 
-  Start and reset the msw server in `src/frontend/src/setupTests.ts`.
+  Start and reset the fake server in `src/frontend/src/setupTests.ts`.
 - [X] T014 [P] Create `src/frontend/src/lib/labels.ts` (display labels and state-machine order for
   data-model.md `CaseStatus`, `Bucket`, `Decision`) and `src/frontend/src/lib/format.ts`. `format.ts`
   holds the date-fns helpers that format UTC ISO strings in local time with a zone abbreviation
   (AD-24), with tests in `src/frontend/src/lib/format.test.ts`.
 
-**Checkpoint**: `uv run pytest` (backend) is green at ≥ 80%; `npm run gen:api` gives no diff; `npx tsc -b` passes.
+**Checkpoint**: `uv run pytest` (backend) is green at ≥ 80%; `npx tsc -b` passes.
 
 ---
 
@@ -200,7 +200,7 @@ found, and the error page when `/api/me` fails (spec US1).
 - [X] T019 [US1] Implement the shell components in `src/frontend/src/components/shell/`: `AppShell.tsx`,
   `SideNav.tsx` (lucide icons, 240/64 px collapse, `Sheet` on narrow windows), `TopBar.tsx`,
   `Breadcrumbs.tsx` (from `useMatches()` + `staticData.crumb`), `ThemeMenu.tsx`, `UserMenu.tsx`
-  (generated `getMeOptions` + `getSecretStatusOptions`, identity states), `NotFound.tsx`,
+  (`getMeOptions` + `getSecretStatusOptions` from `src/client`, identity states), `NotFound.tsx`,
   `RouteError.tsx` and `PendingFallback.tsx`. Accessible names follow contracts/ui-routes.md.
 - [X] T020 [US1] Create the routes:
   - `src/frontend/src/routes/__root.tsx`: `createRootRouteWithContext<{queryClient}>`, the shell, `notFoundComponent`, `errorComponent`, `pendingComponent`, focus `main` on resolved navigation;
@@ -232,14 +232,14 @@ empty state appears for no matches; a row click goes to `/cases/<id>` and Back r
   - serialisation to API params.
 - [X] T023 [P] [US2] Write `src/frontend/src/components/worklist/Worklist.test.tsx` per
   contracts/ui-routes.md "Worklist":
-  - the URL drives the request params (msw records them);
+  - the URL drives the request params (the fake back end's `requests` log records them);
   - a header click cycles the sort and updates the URL;
   - a filter change resets the page to 1;
   - the search box debounces 300 ms;
   - pager buttons and disabled states;
   - the "`<n>` cases" text;
   - the empty state + "Clear filters";
-  - a row click / Enter navigates to `/cases/$caseId`;
+  - a row click / Enter navigates to `/cases/$caseId` (rows found by `data-row-index`, cells by `gridcell`);
   - `data-testid="worklist-rows-ready"` with `data-query-key` after rows render;
   - an invalid URL is rewritten to defaults.
 
@@ -251,13 +251,15 @@ empty state appears for no matches; a row click goes to `/cases/<id>` and Back r
   "Status", "Bucket", "Plant", "Vendor" fed by `getCaseFacetsOptions`, each with "All"; a debounced
   searchbox "Search lot, material or PO" limited to 50 characters (data-model.md `CaseQuery.q`); and
   a "Clear filters" button.
-- [X] T026 [P] [US2] Implement `src/frontend/src/components/worklist/CasesGrid.tsx`: AG Grid Community
-  as a controlled grid (research R4):
-  - register only the required modules; `themeQuartz`, with `colorSchemeDark` from `useResolvedTheme()`;
-  - columns per contracts/ui-routes.md, with a status `Badge` cell and created time via `lib/format.ts`;
-  - long vendors are truncated with a tooltip; a no-op comparator; sort indicator from the URL;
-  - `onSortChanged` → navigate; row click / Enter → `/cases/$caseId`;
-  - the rows-ready test hook.
+- [X] T026 [P] [US2] Implement `src/frontend/src/components/worklist/CasesGrid.tsx` with TanStack
+  Table v9 (research R4, contracts/ui-routes.md "Worklist"):
+  - `useTable` with `tableFeatures({ rowSortingFeature })`, `manualSorting`, `sortDescFirst: false`, `getRowId` = `case_id`;
+  - markup from the shadcn `Table` components: `role="grid"`, header buttons with `aria-sort`, rows with `data-row-index` and `tabIndex=0`, cells `role="gridcell"`;
+  - columns per contracts/ui-routes.md, with a status `Badge` cell and created time via `lib/format.ts`; long vendors truncated with `title`;
+  - sort state from the URL; `onSortingChange` → navigate (asc → desc → none); row click / Enter → `/cases/$caseId`;
+  - the rows-ready hook (`data-query-key` set after rows render).
+
+  *2026-12-01*: replaced the AG Grid Community implementation; all 70 Vitest tests pass.
 - [X] T027 [P] [US2] Implement `src/frontend/src/components/worklist/Pager.tsx`: First, Previous,
   "Page n of m", Next, Last, and "Rows per page" (25/50/100 per data-model.md `CaseQuery.page_size`).
 - [X] T028 [US2] Implement `src/frontend/src/routes/worklist.tsx`:
@@ -290,7 +292,7 @@ Case not found; the case is unchanged after a reload (spec US3).
   contracts/ui-routes.md "Case detail":
   - the header fields, including local time + zone and version;
   - the results table with "Pass"/"Fail" text;
-  - empty submit → error next to Decision, and no request (msw spy);
+  - empty submit → error next to Decision, and no request (fake back end `requests` log);
   - Reject with a short reason → error next to Reason;
   - the character counter;
   - valid Approve → `status` message with the preview wording;
@@ -311,7 +313,7 @@ Case not found; the case is unchanged after a reload (spec US3).
   `zodResolver(decisionSchema)` with:
   - a RadioGroup "Decision" and a Textarea "Reason" with a counter;
   - the "Preview only: decisions are not recorded." notice;
-  - the generated `submitDecisionMutation`, with submit disabled while pending;
+  - `submitDecisionMutation` from `src/client`, with submit disabled while pending;
   - outcome messages for 202 / 409 (Refresh case → invalidate `getCase`) / 422 / network errors;
   - the version is taken from the loaded case.
 - [X] T034 [US3] Implement `src/frontend/src/routes/cases.$caseId.tsx`: a loader with
@@ -349,11 +351,12 @@ Case not found; the case is unchanged after a reload (spec US3).
 
 ## Phase 7: User Story 5 - Deploy and verify with the existing process (Priority: P2)
 
-**Goal**: The new frontend runs on `swift-hello` via the standard deploy; scripted verification and
-browser evidence prove SC-001..SC-003, SC-007..SC-010.
+**Goal**: The new frontend runs on `swift-hello` via the standard deploy; scripted verification,
+Lighthouse and the manual walkthrough prove SC-001..SC-003, SC-007..SC-010.
 
-**Independent Test**: `scripts/deploy.sh` from a clean checkout; the 3 deep links load; e2e, timing,
-Lighthouse and `verify_poc12.py` pass; then `scripts/teardown.sh stop` → T1/T2 PASS.
+**Independent Test**: `scripts/deploy.sh` from a clean checkout; the 3 deep links load; Lighthouse
+and `verify_poc12.py` (incl. P6 timing) pass; the manual walkthrough is recorded; then
+`scripts/teardown.sh stop` → T1/T2 PASS.
 
 ### Tests for User Story 5
 
@@ -376,38 +379,45 @@ Lighthouse and `verify_poc12.py` pass; then `scripts/teardown.sh stop` → T1/T2
   - evidence goes to `specs/002-frontend-foundation/evidence/`.
 
   Makes T037 pass.
-- [X] T039 [P] [US5] Write `src/frontend/e2e/smoke.spec.ts`:
-  - the walkthrough Home → "Posted" card → worklist (next page, sort by Material, filter Plant) → first row → detail;
-  - an empty submit shows an error, then Reject with a short reason shows an error, then a valid Approve shows the preview confirmation;
-  - deep links `/worklist?status=posted&page=2` and `/nope`;
-  - screenshots of each page in light and dark (user menu closed) to `specs/002-frontend-foundation/evidence/screens/<page>-<theme>.png`;
-  - `evidence/e2e-<UTC>.json` with the status and per-step durations.
-- [X] T040 [P] [US5] Write `src/frontend/e2e/timing.spec.ts`: 20 worklist changes (page, sort,
-  filter, search mix). For each, it measures from the user action to `worklist-rows-ready` showing
-  the new `data-query-key`, and writes `specs/002-frontend-foundation/evidence/worklist-timing-<UTC>.json`
-  (samples ms, p50, p95, base URL host only).
+- [X] T039 [P] [US5] Create the walkthrough record template
+  `specs/002-frontend-foundation/evidence/walkthrough-TEMPLATE.md` (spec FR-028, research R10,
+  contracts/verify-cli.md "Evidence producers"): a table with one row per step (Home → "Posted" card
+  → worklist next page, sort by Material, filter Plant → first row → detail → empty submit error →
+  Reject with a short reason error → valid Approve preview confirmation → deep links
+  `/worklist?status=posted&page=2` and `/nope`), columns step, expected, result (pass/fail),
+  visible wait > 1 s (y/n), screenshot file `screens/<step>-<theme>.png`; plus header fields for
+  date (UTC), base URL host, browser and tester (display name only).
+- [X] T040 [US5] Retire the browser sub-checks in `scripts/verify_poc12.py` per
+  contracts/verify-cli.md: P7 checks only the newest `evidence/a11y-*.json` (P7b); remove the
+  `worklist-timing-*` (P7a) and `e2e-*` (P7c) reads so their absence no longer yields SKIP or
+  PARTIAL; label P6 as the SC-002 measure. Update `scripts/tests/test_verify_poc12.py` accordingly
+  (drop the timing/e2e cases, keep a11y newest-file, threshold and missing-file → SKIP).
+  `uv run pytest scripts/tests` stays green.
 - [X] T041 [P] [US5] Write `scripts/a11y_poc12.sh`:
   - Lighthouse `--only-categories=accessibility` for `/`, `/worklist` and the first case, in light and dark (dark via Chrome `--force-dark-mode`, relying on the default `system` theme; analyze U1);
-  - `CHROME_PATH` from the Playwright Chromium; the `--extra-headers` bearer from `DATABRICKS_BEARER` when set;
+  - Chrome: `CHROME_PATH`, else a system Chrome/Chromium, else the newest cached `~/.cache/ms-playwright/chromium-*` (with `~/.local/pw-libs` added to `LD_LIBRARY_PATH` when present); exit 2 with a message if none (*2026-12-01*, analyze U1); the `--extra-headers` bearer from `DATABRICKS_BEARER` when set;
   - writes `specs/002-frontend-foundation/evidence/a11y-<UTC>.json` (`{page, theme, score}` × 6, no headers or tokens).
 - [ ] T042 [US5] Local full run:
   - `scripts/build.sh`, then serve with uvicorn on 8000 (quickstart §4);
-  - run `npm run e2e` and `scripts/a11y_poc12.sh` against `http://localhost:8000`;
-  - fix any failures and any accessibility issues below 90.
+  - prerequisite (analyze U1): the browser check in quickstart §1 prints a version; if `libnss3`/`libasound2t64` are missing, run the sudo install there first;
+  - run `scripts/a11y_poc12.sh` against `http://localhost:8000`;
+  - walk the T039 steps once locally to catch issues;
+  - fix any failures and any accessibility issues below 90 (the new TanStack table markup is the main change to re-audit).
 
   This is the sanity check before deploying.
 - [X] T043 [US5] Deploy with `scripts/deploy.sh` and record `specs/002-frontend-foundation/evidence/deploy.txt`:
   the deploy duration, the static bundle size (`du -sh src/backend/static`, largest chunks), and the
   app status (masked emails).
-- [ ] T044 [US5] Against the deployed app, with `DATABRICKS_BEARER` exported (quickstart §5), run
-  `npm run e2e` and `scripts/a11y_poc12.sh`. **VERIFY** the app proxy accepts the bearer for HTML
-  pages (research R10).
-  - If accepted: keep the deployed evidence.
-  - If rejected: keep the T042 local evidence, record the finding in `specs/002-frontend-foundation/evidence/findings.md`, and mark browser criteria as measured locally (PARTIAL).
-- [ ] T045 [US5] Run `uv run scripts/verify_poc12.py --profile swift-poc` and resolve failures until
-  P1–P7 PASS (or the PARTIAL is documented). Evidence goes to `specs/002-frontend-foundation/evidence/verify-<UTC>.json|md`.
-- [ ] T046 [US5] Run `scripts/teardown.sh stop` and
+- [ ] T044 [US5] Against the deployed app, with `DATABRICKS_BEARER` exported (quickstart §5):
+  - redeploy with `scripts/deploy.sh` first (the T043 deploy predates the TanStack table) and update `specs/002-frontend-foundation/evidence/deploy.txt`;
+  - run `scripts/a11y_poc12.sh`. **VERIFY** the app proxy accepts the bearer for HTML pages (research R10). If accepted: keep the deployed evidence. If rejected: keep the T042 local evidence, record the finding in `specs/002-frontend-foundation/evidence/findings.md`, and mark SC-003 as measured locally (PARTIAL);
+  - do the manual walkthrough in the browser at the app URL and save `specs/002-frontend-foundation/evidence/walkthrough-<UTC>.md` (from the T039 template) and the screenshots in `specs/002-frontend-foundation/evidence/screens/` (user menu closed).
+- [X] T045 [US5] Run `uv run scripts/verify_poc12.py --profile swift-poc` (after T040) and resolve
+  failures until P1–P7 PASS (or the PARTIAL is documented); P6 is the SC-002 measure. Evidence goes to `specs/002-frontend-foundation/evidence/verify-<UTC>.json|md`.
+  Done 2026-12-01: `verify-20261201T122342Z` P1–P6 PASS (P6 p95 230 ms), P7 SKIP → PARTIAL, documented as F12-08.
+- [X] T046 [US5] Run `scripts/teardown.sh stop` and
   `uv run scripts/verify_poc12.py --teardown-check`. T1/T2 PASS (SC-009).
+  Done 2026-12-01: `verify-20261201T122646Z-teardown` T1 PASS (compute STOPPED), T2 PASS (0 active runs).
 
 **Checkpoint**: The deployed app is verified, evidence is recorded and compute is stopped.
 
@@ -415,28 +425,33 @@ Lighthouse and `verify_poc12.py` pass; then `scripts/teardown.sh stop` → T1/T2
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T047 [P] Quality gates to `specs/002-frontend-foundation/evidence/coverage.txt`:
+- [X] T047 [P] Quality gates to `specs/002-frontend-foundation/evidence/coverage.txt`:
   - backend `uv run pytest` (≥ 80%) + ruff;
   - root `uv run pytest` + ruff;
   - `npm test -- --run`, `npx tsc -b`, `npm audit --audit-level=high`;
-  - `npm run gen:api && git diff --exit-code src/frontend/src/client` (no contract drift).
-- [ ] T048 [P] Leak/PII scan to `specs/002-frontend-foundation/evidence/leak-scan.txt`: reuse the POC 1
+  - client drift check: compare the operationIds and schemas in `src/frontend/src/client/types.gen.ts` with the running backend's `/openapi.json` (no generator; spec FR-023) and note the result.
+  Done 2026-12-01: all PASS (backend 99.72%, 78 + 69 + 70 tests, ruff, tsc, prod audit 0, client drift 0); full audit's 10 high are lighthouse-only, accepted per F12-01.
+- [X] T048 [P] Leak/PII scan to `specs/002-frontend-foundation/evidence/leak-scan.txt`: reuse the POC 1
   T051 approach over committable files (tokens `dapi…`, `eyJ…`, the secret value, unmasked
   workspace emails) and the evidence JSON and screenshots folder listing. The result must be 0.
+  Done 2026-12-01: 235 files, 0 secret/token/unmasked-email matches (PASS). `screens/` does not exist yet: **re-scan required after the T044 walkthrough** (screenshots: display name only, no tokens/full emails).
 - [ ] T049 Manual checks to `specs/002-frontend-foundation/evidence/manual-checks.md`:
   - SC-004: a first-time user goes Home → case → valid decision in < 60 s (time it; ask a teammate if possible);
   - SC-006: dark theme over 5 reloads + a browser restart;
   - narrow window: the nav collapses to icons;
   - Chrome and Edge both load all 3 pages (NFR-001).
-- [ ] T050 [P] Update `DEPLOY.md` (gen:api in build, e2e/Lighthouse commands) and
-  `specs/002-frontend-foundation/quickstart.md` with anything learned during T042–T046.
+- [X] T050 [P] Update `DEPLOY.md` (Lighthouse command, manual walkthrough step, no client
+  generation) and `specs/002-frontend-foundation/quickstart.md` with anything learned during T042–T046.
+  Done 2026-12-01: DEPLOY.md gains §5b (Lighthouse + verify_poc12 + walkthrough), the no-client-generation note and the POC 12 teardown check; quickstart.md gains the T042–T046 lessons (Chromium symptom, no Windows Chrome from WSL, PARTIAL without a11y, ~8 min deploy, reference run, screenshot re-scan, teardown evidence paths, tracker waived).
 - [ ] T051 Write `specs/002-frontend-foundation/evidence/OUTCOME.md`:
   - PASS/FAIL/PARTIAL per SC-001..SC-010 with evidence links;
   - findings;
   - a stack verdict per library (keep / replace);
-  - the AG Grid Community-vs-Enterprise conclusion for the licence decision;
+  - the table-library conclusion: TanStack Table v9 replaced AG Grid on 2026-12-01 (no licence needed), with the AD-04 deviation and a request to the architecture owner to update AD-04 in `docs/source/SR_App_Architecture.xlsx`;
+  - the AD-26/AD-31 deviation (manual walkthrough instead of automated browser e2e);
   - traceability to AD-04/20/21/23/24/26/31 and NFR-001/024;
   - the fallback if anything failed.
+  Draft 2026-12-01: `evidence/OUTCOME.md` written (PARTIAL, automated PASS); SC-003/004/006 and the walkthrough parts of SC-002/SC-007 pending. Finalize and mark [X] after T042/T044/T049.
 - [X] T052 ~~Add the POC 12 row to `docs/source/App POC tracker.xlsx`~~ Waived by the user on
   2026-11-30 (plan Complexity Tracking); OUTCOME.md is the record.
 - [ ] T053 Final teardown: `scripts/teardown.sh stop` and confirm `--teardown-check` PASS
@@ -450,13 +465,13 @@ Lighthouse and `verify_poc12.py` pass; then `scripts/teardown.sh stop` → T1/T2
 
 - **Setup (Phase 1)** → no dependencies. T002/T003 edit config used by everything; T004/T005 are parallel.
 - **Foundational (Phase 2)** → depends on Setup. Backend T006–T010 → client T011 → T012. T013 needs
-  the generated types (after T011). T014 is independent. **Blocks all stories.**
+  the client types (after T011). T014 is independent. **Blocks all stories.**
 - **US1 (Phase 3)** → depends on Foundational. Provides the root route/shell that US2–US4 render inside.
 - **US2 (Phase 4)** → depends on US1 (`worklist.tsx` placeholder, shell).
 - **US3 (Phase 5)** → depends on US1. It is independent of US2 (testable by direct URL); the row
-  click from US2 is only needed for the e2e.
+  click from US2 is only needed for the walkthrough.
 - **US4 (Phase 6)** → depends on US1. Its link targets the US2 worklist (works as a URL even before US2).
-- **US5 (Phase 7)** → depends on US1–US4 (the e2e walks all pages; P3 needs the summary).
+- **US5 (Phase 7)** → depends on US1–US4 (the walkthrough covers all pages; P3 needs the summary).
 - **Polish (Phase 8)** → after US5.
 
 ### Story completion order
@@ -479,16 +494,16 @@ Tests first (must fail) → schema/store/lib → components → route wiring →
 - **US2**: T022 ∥ T023; T024; then T025 ∥ T026 ∥ T027; then T028.
 - **US3**: T029 ∥ T030; T031; T032 ∥ T033; then T034.
 - **US2 ∥ US3 ∥ US4**: once US1 is done, the three stories touch different files (separate routes/components).
-- **US5**: T037 ∥ T039 ∥ T040 ∥ T041; then T038; then T042 → T043 → T044 → T045 → T046.
+- **US5** (open work): T039 ∥ T040; then T042 → T044 → T045 → T046.
 - **Polish**: T047 ∥ T048 ∥ T050.
 
 ## Implementation Strategy
 
 ### MVP first
 
-1. Phases 1–2 (setup + mock API + generated client).
+1. Phases 1–2 (setup + mock API + typed client).
 2. Phase 3 (US1 shell). **Stop and validate locally.** This is the foundation every later screen uses.
-3. Phase 4 (US2 worklist). This is the riskiest part (grid + server paging + URL state), so
+3. Phase 4 (US2 worklist). This is the riskiest part (table + server paging + URL state), so
    validate it locally and, if desired, deploy early with `scripts/deploy.sh` → check the timing →
    `scripts/teardown.sh stop`.
 
@@ -500,10 +515,9 @@ Tests first (must fail) → schema/store/lib → components → route wiring →
   (constitution Principle III), even mid-phase.
 - Commit after each phase (constitution: each phase reviewable).
 
-### Suggested `/speckit-implement` batches
+### Suggested `/speckit-implement` batches (remaining work after 2026-12-01)
 
-1. `Phases 1-3 (setup, foundational, US1 shell), then stop for validation`
-2. `Phase 4 (US2 worklist)` and optionally an early deploy + timing check
-3. `Phases 5-6 (US3 case detail, US4 Home)`
-4. `Phase 7 (US5 deploy + verify), then teardown stop`
-5. `Phase 8 polish` (T049 needs you)
+1. `T039-T040` (walkthrough template, retire P7a/P7c) — no Databricks needed
+2. `T042` local run (Lighthouse + walkthrough rehearsal)
+3. `T044-T046` (redeploy, a11y + manual walkthrough on the deployed app, verify, teardown stop) — the walkthrough needs you
+4. `Phase 8 polish` (T049 needs you)

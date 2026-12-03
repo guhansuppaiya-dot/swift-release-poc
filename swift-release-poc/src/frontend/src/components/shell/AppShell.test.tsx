@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { HttpResponse, http } from "msw";
+import { HttpResponse, http } from "@/test/mockHttp";
 import { meServerError, meUnauthorized } from "@/test/handlers";
 import { renderRoute } from "@/test/render";
 import { server } from "@/test/server";
